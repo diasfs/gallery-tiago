@@ -27,6 +27,14 @@ location = /robots.txt {
     access_log off;
 }
 
+# Dynamic sitemap from the API — must win over the root album share-preview regex.
+location = /sitemap.xml {
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_pass http://api_upstream;
+}
+
 # Reserved SPA paths — not root album slugs (see ReservedAlbumSlugs in the API).
 set $reserved_album_slug "search|map|timeline|memories|popular|albums|photos|people|tags|locations|admin|api|converted|originals|faces|avatars";
 

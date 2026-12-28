@@ -9,9 +9,10 @@ describe('share-preview-proxy', () => {
     expect(SHARE_PREVIEW_PATH.test('/summer/DSC_0001.jpg')).toBe(true)
   })
 
-  it('does not match admin, api, or robots.txt', () => {
+  it('does not match admin, api, robots.txt, or sitemap.xml', () => {
     expect(SHARE_PREVIEW_PATH.test('/admin/login')).toBe(false)
     expect(SHARE_PREVIEW_PATH.test('/api/albums/summer')).toBe(false)
     expect(SHARE_PREVIEW_PATH.test('/robots.txt')).toBe(false)
+    expect(SHARE_PREVIEW_PATH.test('/sitemap.xml')).toBe(false)
   })
 })

@@ -179,6 +179,23 @@ class AlbumRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * Public albums (any depth) with their location eagerly loaded.
+     *
+     * @return Album[]
+     */
+    public function findAllPublic(): array
+    {
+        return $this->createQueryBuilder('a')
+            ->leftJoin('a.location', 'loc')
+            ->addSelect('loc')
+            ->andWhere('a.visibility = :visibility')
+            ->setParameter('visibility', AlbumVisibility::Public)
+            ->orderBy('a.title', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findOneBySlug(string $slug): ?Album
     {
         return $this->findOneBy(['slug' => $slug]);

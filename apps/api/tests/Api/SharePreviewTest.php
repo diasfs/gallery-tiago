@@ -216,6 +216,45 @@ final class SharePreviewTest extends WebTestCase
         $this->assertStringContainsString('Disallow: /admin', $body);
         $this->assertStringContainsString('Disallow: /api/', $body);
         $this->assertStringNotContainsString('<html', $body);
+        $this->assertMatchesRegularExpression('#^Sitemap: https?://\S+/sitemap\.xml$#m', $body);
+    }
+
+    public function testSitemapListsOnlyPublicContent(): void
+    {
+        $location = new Location('Paris');
+        $this->em->persist($location);
+        $public = new Album('Public', 'sitemap-public');
+        $public->setVisibility(AlbumVisibility::Public);
+        $public->setLocation($location);
+        $this->em->persist($public);
+        $photo = new Photo($public, 'originals/aa/sitemap.jpg');
+        $tag = new Tag('Sea', 'sitemap-sea');
+        $this->em->persist($tag);
+        $photo->addTag($tag);
+        $this->em->persist($photo);
+
+        $unlisted = new Album('Unlisted', 'sitemap-unlisted');
+        $unlisted->setVisibility(AlbumVisibility::Unlisted);
+        $this->em->persist($unlisted);
+        $hiddenPhoto = new Photo($unlisted, 'originals/aa/hidden.jpg');
+        $hiddenTag = new Tag('Hidden', 'sitemap-hidden');
+        $this->em->persist($hiddenTag);
+        $hiddenPhoto->addTag($hiddenTag);
+        $this->em->persist($hiddenPhoto);
+        $this->em->flush();
+
+        $this->client->request('GET', '/sitemap.xml', server: ['HTTP_USER_AGENT' => 'Googlebot']);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame('application/xml; charset=UTF-8', $this->client->getResponse()->headers->get('Content-Type'));
+        $xml = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('<urlset', $xml);
+        $this->assertStringContainsString('/sitemap-public</loc>', $xml);
+        $this->assertStringContainsString('/locations/'.$location->getId()->toRfc4122().'</loc>', $xml);
+        $this->assertStringContainsString('/tags/sitemap-sea</loc>', $xml);
+        $this->assertStringNotContainsString('sitemap-unlisted', $xml);
+        $this->assertStringNotContainsString('sitemap-hidden', $xml);
+        $this->assertNotFalse(simplexml_load_string($xml));
     }
 
     public function testPhotoSharePreviewUsesForwardedPublicHost(): void
