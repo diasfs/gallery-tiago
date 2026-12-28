@@ -76,6 +76,7 @@ Copy `.env.example` to `.env` before starting. Key variables:
 | `MOBILECLIP_EMBEDDING_CACHE` | Directory for persisted MobileCLIP text-embedding matrices (default `~/.cache/gallery-tags/mobileclip`) |
 | `RAM_CHECKPOINT` | Optional local path to RAM++ weights (otherwise downloaded to `~/.cache`) |
 | `APP_SECRET` | Symfony secret — change in production |
+| `APP_ENV` / `APP_DEBUG` | Must be `prod` / `0` in production — debug mode makes Symfony send `X-Robots-Tag: noindex` on every response (de-indexes the site) |
 
 Admin → **Configurações** controls whether faces/tags run, which tag detector to use (`ram_plus`, `mobileclip_s0`, `mobileclip_s1`), and the public album photo layout (`grid`, `masonry_vertical`, `masonry_horizontal`). The SPA reads display settings from `GET /api/site-config`. Pending Redis jobs read the latest processing settings when consumed; finished photos are left unchanged. Disabled stages land in status `disabled`. MobileCLIP scores the English RAM++ vocabulary (~4585 tags) and reuses existing DB tags by slug.
 
