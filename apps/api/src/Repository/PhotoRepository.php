@@ -26,6 +26,41 @@ class PhotoRepository extends ServiceEntityRepository
         parent::__construct($registry, Photo::class);
     }
 
+    public function countPublicWithFilename(): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->join('p.album', 'a')
+            ->andWhere('a.visibility = :visibility')
+            ->andWhere('p.filename IS NOT NULL')
+            ->andWhere('p.filename != :empty')
+            ->setParameter('visibility', AlbumVisibility::Public)
+            ->setParameter('empty', '')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * @return iterable<int, array{slug: string, filename: string, createdAt: \DateTimeImmutable}>
+     */
+    public function iteratePublicWithFilename(int $offset, int $limit): iterable
+    {
+        return $this->createQueryBuilder('p')
+            ->select('a.slug AS slug', 'p.filename AS filename', 'p.createdAt AS createdAt')
+            ->join('p.album', 'a')
+            ->andWhere('a.visibility = :visibility')
+            ->andWhere('p.filename IS NOT NULL')
+            ->andWhere('p.filename != :empty')
+            ->setParameter('visibility', AlbumVisibility::Public)
+            ->setParameter('empty', '')
+            ->orderBy('p.createdAt', 'ASC')
+            ->addOrderBy('p.id', 'ASC')
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->toIterable();
+    }
+
     public function findVisibleById(Uuid $id): ?Photo
     {
         return $this->createQueryBuilder('p')

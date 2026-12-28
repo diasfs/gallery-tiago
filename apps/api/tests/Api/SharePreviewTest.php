@@ -229,15 +229,26 @@ final class SharePreviewTest extends WebTestCase
         $public->setLocation($location);
         $this->em->persist($public);
         $photo = new Photo($public, 'originals/aa/sitemap.jpg');
+        $photo->setFilename('sitemap.jpg');
         $tag = new Tag('Sea', 'sitemap-sea');
         $this->em->persist($tag);
         $photo->addTag($tag);
         $this->em->persist($photo);
+        for ($i = 2; $i <= 5; ++$i) {
+            $extra = new Photo($public, 'originals/aa/sitemap-'.$i.'.jpg');
+            $extra->setFilename('sitemap-'.$i.'.jpg');
+            $extra->addTag($tag);
+            $this->em->persist($extra);
+        }
+        $rareTag = new Tag('Rare', 'sitemap-rare');
+        $this->em->persist($rareTag);
+        $photo->addTag($rareTag);
 
         $unlisted = new Album('Unlisted', 'sitemap-unlisted');
         $unlisted->setVisibility(AlbumVisibility::Unlisted);
         $this->em->persist($unlisted);
         $hiddenPhoto = new Photo($unlisted, 'originals/aa/hidden.jpg');
+        $hiddenPhoto->setFilename('hidden.jpg');
         $hiddenTag = new Tag('Hidden', 'sitemap-hidden');
         $this->em->persist($hiddenTag);
         $hiddenPhoto->addTag($hiddenTag);
@@ -248,14 +259,30 @@ final class SharePreviewTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSame('application/xml; charset=UTF-8', $this->client->getResponse()->headers->get('Content-Type'));
+        $index = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('<sitemapindex', $index);
+        $this->assertStringContainsString('/sitemap-pages.xml</loc>', $index);
+        $this->assertStringContainsString('/sitemap-photos.xml</loc>', $index);
+        $this->assertNotFalse(simplexml_load_string($index));
+
+        $this->client->request('GET', '/sitemap-pages.xml', server: ['HTTP_USER_AGENT' => 'Googlebot']);
+        $this->assertResponseIsSuccessful();
         $xml = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString('<urlset', $xml);
         $this->assertStringContainsString('/sitemap-public</loc>', $xml);
         $this->assertStringContainsString('/locations/'.$location->getId()->toRfc4122().'</loc>', $xml);
         $this->assertStringContainsString('/tags/sitemap-sea</loc>', $xml);
+        $this->assertStringNotContainsString('sitemap-rare', $xml);
         $this->assertStringNotContainsString('sitemap-unlisted', $xml);
         $this->assertStringNotContainsString('sitemap-hidden', $xml);
         $this->assertNotFalse(simplexml_load_string($xml));
+
+        $this->client->request('GET', '/sitemap-photos.xml', server: ['HTTP_USER_AGENT' => 'Googlebot']);
+        $this->assertResponseIsSuccessful();
+        $photosXml = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('/sitemap-public/sitemap.jpg</loc>', $photosXml);
+        $this->assertStringNotContainsString('hidden.jpg', $photosXml);
+        $this->assertNotFalse(simplexml_load_string($photosXml));
     }
 
     public function testGooglebotAlbumRequestRedirectsInsteadOfSharePreview(): void

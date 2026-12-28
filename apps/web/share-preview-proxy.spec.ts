@@ -14,6 +14,8 @@ describe('share-preview-proxy', () => {
     expect(SHARE_PREVIEW_PATH.test('/api/albums/summer')).toBe(false)
     expect(SHARE_PREVIEW_PATH.test('/robots.txt')).toBe(false)
     expect(SHARE_PREVIEW_PATH.test('/sitemap.xml')).toBe(false)
+    expect(SHARE_PREVIEW_PATH.test('/sitemap-pages.xml')).toBe(false)
+    expect(SHARE_PREVIEW_PATH.test('/sitemap-photos.xml')).toBe(false)
   })
 
   it('treats social apps as crawlers and leaves Googlebot on the SPA', () => {

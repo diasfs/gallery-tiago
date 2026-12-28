@@ -27,8 +27,8 @@ location = /robots.txt {
     access_log off;
 }
 
-# Dynamic sitemap from the API — must win over the root album share-preview regex.
-location = /sitemap.xml {
+# Dynamic sitemaps from the API — must win over the root album share-preview regex.
+location ~ ^/sitemap(?:-[a-z0-9-]+)?\.xml$ {
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;

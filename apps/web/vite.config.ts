@@ -71,7 +71,7 @@ export default defineConfig(({ mode }) => {
           target: apiProxyTarget,
           changeOrigin: true,
         }),
-        '/sitemap.xml': withPublicHostHeaders({
+        '^/sitemap(?:-[a-z0-9-]+)?\\.xml$': withPublicHostHeaders({
           target: apiProxyTarget,
           changeOrigin: true,
         }),
