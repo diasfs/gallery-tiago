@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Album;
 use App\Entity\Photo;
+use App\Enum\AlbumPhotoSort;
 use App\Enum\AlbumVisibility;
 use App\Enum\FacesStatus;
 use App\Enum\MediaStatus;
@@ -131,13 +132,12 @@ class PhotoRepository extends ServiceEntityRepository
      */
     public function findByAlbum(Album $album): array
     {
-        return $this->createQueryBuilder('p')
+        $qb = $this->createQueryBuilder('p')
             ->andWhere('p.album = :album')
-            ->setParameter('album', $album)
-            ->orderBy('p.sortOrder', 'ASC')
-            ->addOrderBy('p.createdAt', 'ASC')
-            ->getQuery()
-            ->getResult();
+            ->setParameter('album', $album);
+        $this->applyAlbumPhotoOrder($qb, $album);
+
+        return $qb->getQuery()->getResult();
     }
 
     /**
@@ -154,15 +154,26 @@ class PhotoRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult();
 
-        $items = (clone $base)
-            ->orderBy('p.sortOrder', 'ASC')
-            ->addOrderBy('p.createdAt', 'ASC')
+        $itemsQb = (clone $base);
+        $this->applyAlbumPhotoOrder($itemsQb, $album);
+        $items = $itemsQb
             ->setFirstResult(max(0, ($page - 1) * $perPage))
             ->setMaxResults($perPage)
             ->getQuery()
             ->getResult();
 
         return ['items' => $items, 'total' => $total];
+    }
+
+    private function applyAlbumPhotoOrder(QueryBuilder $qb, Album $album): void
+    {
+        if (AlbumPhotoSort::Recent === $album->getPhotoSort()) {
+            // Newest `createdAt` first; when imports share one timestamp (v3 bulk),
+            // `sortOrder` DESC reverses manual upload order instead of preserving it.
+            $qb->orderBy('p.createdAt', 'DESC')->addOrderBy('p.sortOrder', 'DESC');
+        } else {
+            $qb->orderBy('p.sortOrder', 'ASC')->addOrderBy('p.createdAt', 'ASC');
+        }
     }
 
     /**

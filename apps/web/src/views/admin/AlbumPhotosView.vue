@@ -183,10 +183,15 @@ function startCreateChild() {
   editingId.value = 'new'
 }
 
-function startEditCurrent() {
+async function startEditCurrent() {
   if (!albumMeta.value) return
-  editingAlbum.value = albumMeta.value
-  editingId.value = albumMeta.value.id
+  try {
+    editingAlbum.value = await adminApi.getAlbum(albumMeta.value.id)
+    editingId.value = albumMeta.value.id
+  } catch {
+    editingAlbum.value = null
+    editingId.value = null
+  }
 }
 
 async function startEditChild(child: AdminAlbum) {

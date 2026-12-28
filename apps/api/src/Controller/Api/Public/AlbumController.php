@@ -181,6 +181,7 @@ class AlbumController
         return $this->normalize($album) + [
             'ancestors' => $this->ancestors($album),
             'photosPerPage' => $album->getPhotosPerPage(),
+            'photoSort' => $album->getPhotoSort()->value,
         ];
     }
 

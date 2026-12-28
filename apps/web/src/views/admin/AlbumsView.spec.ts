@@ -46,6 +46,7 @@ function makeAlbum(overrides: Partial<AdminAlbum> = {}): AdminAlbum {
     visibility: 'public',
     sortOrder: 1,
     photosPerPage: 48,
+    photoSort: 'upload' as const,
     coverPhotoId: null,
     cover: null,
     parentId: null,

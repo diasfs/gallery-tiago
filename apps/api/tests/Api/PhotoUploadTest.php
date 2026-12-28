@@ -5,6 +5,7 @@ namespace App\Tests\Api;
 use App\Entity\Album;
 use App\Entity\AdminUser;
 use App\Entity\Photo;
+use App\Enum\AlbumPhotoSort;
 use App\Enum\AlbumVisibility;
 use App\Message\ConvertMediaMessage;
 use Doctrine\ORM\EntityManagerInterface;
@@ -163,6 +164,76 @@ final class PhotoUploadTest extends WebTestCase
         $list = json_decode((string) $this->client->getResponse()->getContent(), true)['data'];
         $this->assertSame([(string) $existing->getId(), $uploaded['id']], array_column($list, 'id'));
         $this->assertSame([5, 6], array_column($list, 'sortOrder'));
+    }
+
+    public function testPublicAlbumPhotosSortRecentByCreatedAtDescending(): void
+    {
+        $older = new Photo($this->album, 'originals/ab/older.jpg');
+        $older->setSortOrder(0);
+        $newer = new Photo($this->album, 'originals/ab/newer.jpg');
+        $newer->setSortOrder(1);
+        $this->em->persist($older);
+        $this->em->persist($newer);
+        $this->em->flush();
+
+        $createdAt = new \ReflectionProperty(Photo::class, 'createdAt');
+        $createdAt->setAccessible(true);
+        $createdAt->setValue($older, new \DateTimeImmutable('2020-01-01'));
+        $createdAt->setValue($newer, new \DateTimeImmutable('2026-01-01'));
+        $this->em->flush();
+
+        $this->album->setVisibility(\App\Enum\AlbumVisibility::Public);
+        $this->album->setPhotoSort(\App\Enum\AlbumPhotoSort::Upload);
+        $this->em->flush();
+
+        $this->client->request('GET', '/api/albums/'.$this->album->getSlug().'/photos?perPage=10');
+        $this->assertResponseIsSuccessful();
+        $uploadOrder = array_column(
+            json_decode((string) $this->client->getResponse()->getContent(), true)['data'],
+            'id',
+        );
+        $this->assertSame([(string) $older->getId(), (string) $newer->getId()], $uploadOrder);
+
+        $this->album->setPhotoSort(\App\Enum\AlbumPhotoSort::Recent);
+        $this->em->flush();
+
+        $this->client->request('GET', '/api/albums/'.$this->album->getSlug().'/photos?perPage=10');
+        $this->assertResponseIsSuccessful();
+        $recentOrder = array_column(
+            json_decode((string) $this->client->getResponse()->getContent(), true)['data'],
+            'id',
+        );
+        $this->assertSame([(string) $newer->getId(), (string) $older->getId()], $recentOrder);
+    }
+
+    public function testRecentSortReversesWhenCreatedAtMatches(): void
+    {
+        $first = new Photo($this->album, 'originals/ab/first.jpg');
+        $first->setSortOrder(0);
+        $last = new Photo($this->album, 'originals/ab/last.jpg');
+        $last->setSortOrder(99);
+        $this->em->persist($first);
+        $this->em->persist($last);
+        $this->em->flush();
+
+        $createdAt = new \ReflectionProperty(Photo::class, 'createdAt');
+        $createdAt->setAccessible(true);
+        $same = new \DateTimeImmutable('2024-06-01 12:00:00');
+        $createdAt->setValue($first, $same);
+        $createdAt->setValue($last, $same);
+        $this->em->flush();
+
+        $this->album->setVisibility(AlbumVisibility::Public);
+        $this->album->setPhotoSort(\App\Enum\AlbumPhotoSort::Recent);
+        $this->em->flush();
+
+        $this->client->request('GET', '/api/albums/'.$this->album->getSlug().'/photos?perPage=100');
+        $this->assertResponseIsSuccessful();
+        $ids = array_column(
+            json_decode((string) $this->client->getResponse()->getContent(), true)['data'],
+            'id',
+        );
+        $this->assertSame([(string) $last->getId(), (string) $first->getId()], $ids);
     }
 
     public function testAdminCanReorderAlbumPhotos(): void

@@ -74,6 +74,7 @@ function makeAlbumDetail(overrides: Partial<AdminAlbumDetail> = {}): AdminAlbumD
     visibility: 'public',
     sortOrder: 1,
     photosPerPage: 48,
+    photoSort: 'upload' as const,
     coverPhotoId: null,
     cover: null,
     parentId: null,
@@ -99,6 +100,7 @@ function makeAlbum(overrides: Partial<AdminAlbum> = {}): AdminAlbum {
     visibility: 'public',
     sortOrder: 1,
     photosPerPage: 48,
+    photoSort: 'upload' as const,
     coverPhotoId: null,
     cover: null,
     parentId: null,
@@ -524,6 +526,7 @@ describe('AlbumPhotosView', () => {
     await button('Editar álbum')!.click()
     await flushPromises()
 
+    expect(mockedApi.getAlbum).toHaveBeenCalledWith('album-1')
     expect(document.querySelector('#album-parent-search')).not.toBeNull()
 
     await button('Salvar')!.click()
@@ -531,7 +534,7 @@ describe('AlbumPhotosView', () => {
 
     expect(mockedApi.updateAlbum).toHaveBeenCalledWith(
       'album-1',
-      expect.objectContaining({ title: 'Summer 2026', parentId: null }),
+      expect.objectContaining({ title: 'Summer 2026', parentId: null, photoSort: 'upload' }),
     )
     expect(mockedApi.updateAlbum.mock.calls.at(-1)?.[1]).not.toHaveProperty('coverPhotoId')
 

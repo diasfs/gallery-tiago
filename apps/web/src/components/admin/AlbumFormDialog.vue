@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError, adminApi, type AlbumWritePayload } from '../../api/client'
-import type { AdminAlbum, AdminAlbumDetail, Location } from '../../api/types'
+import type { AdminAlbum, AdminAlbumDetail, AlbumPhotoSort, Location } from '../../api/types'
 import { useAdminAlbumParentSearch } from '../../composables/useAdminAlbumParentSearch'
 import LocationPicker from './LocationPicker.vue'
 import { toDateInputValue } from '@/lib/utils'
@@ -50,6 +50,7 @@ const form = reactive<{
   description: string
   visibility: 'public' | 'unlisted' | 'private'
   photosPerPage: number
+  photoSort: AlbumPhotoSort
   parentId: string
   takenAt: string
   takenAtEnd: string
@@ -59,6 +60,7 @@ const form = reactive<{
   description: '',
   visibility: 'private',
   photosPerPage: 48,
+  photoSort: 'upload',
   parentId: '',
   takenAt: '',
   takenAtEnd: '',
@@ -92,6 +94,7 @@ function resetForm() {
   form.description = ''
   form.visibility = 'private'
   form.photosPerPage = 48
+  form.photoSort = 'upload'
   form.parentId = ''
   form.takenAt = ''
   form.takenAtEnd = ''
@@ -107,6 +110,7 @@ function hydrateFromAlbum(album: AdminAlbum) {
   form.description = album.description ?? ''
   form.visibility = album.visibility
   form.photosPerPage = album.photosPerPage
+  form.photoSort = album.photoSort ?? 'upload'
   form.parentId = album.parentId ?? ''
   form.takenAt = album.takenAt ? toDateInputValue(album.takenAt) : ''
   form.takenAtEnd = album.takenAtEnd ? toDateInputValue(album.takenAtEnd) : ''
@@ -118,13 +122,25 @@ function hydrateFromAlbum(album: AdminAlbum) {
 
 watch(
   () => [props.open, props.editingId, props.album] as const,
-  ([open]) => {
-    if (!open || props.editingId == null) return
-    resetForm()
-    if (props.editingId === 'new') {
-      form.parentId = props.createParentId ?? ''
-    } else if (props.album) {
-      hydrateFromAlbum(props.album)
+  ([open, editingId, album], previous) => {
+    if (!open || editingId == null) return
+
+    const justOpened = Boolean(previous && !previous[0] && open)
+    if (justOpened) {
+      resetForm()
+      if (editingId === 'new') {
+        form.parentId = props.createParentId ?? ''
+        return
+      }
+      if (album) {
+        hydrateFromAlbum(album)
+      }
+      return
+    }
+
+    // Album arrived after the dialog opened (e.g. getAlbum() in parent).
+    if (editingId !== 'new' && album && open && !previous?.[2]) {
+      hydrateFromAlbum(album)
     }
   },
 )
@@ -132,6 +148,12 @@ watch(
 function updateVisibility(value: unknown) {
   if (value === 'public' || value === 'unlisted' || value === 'private') {
     form.visibility = value
+  }
+}
+
+function updatePhotoSort(value: unknown) {
+  if (value === 'upload' || value === 'recent') {
+    form.photoSort = value
   }
 }
 
@@ -213,6 +235,7 @@ async function submit() {
     description: form.description.trim() === '' ? null : form.description.trim(),
     visibility: form.visibility,
     photosPerPage: form.photosPerPage,
+    photoSort: form.photoSort,
     parentId,
     takenAt: form.takenAt === '' ? null : new Date(`${form.takenAt}T00:00:00.000Z`).toISOString(),
     takenAtEnd:
@@ -310,6 +333,19 @@ function cancel() {
             step="1"
             data-testid="album-photos-per-page"
           />
+        </div>
+
+        <div class="grid gap-2">
+          <Label for="album-photo-sort">Ordenação das fotos</Label>
+          <Select :model-value="form.photoSort" @update:model-value="updatePhotoSort">
+            <SelectTrigger id="album-photo-sort" class="w-full" data-testid="album-photo-sort">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="upload">Upload</SelectItem>
+              <SelectItem value="recent">Mais recente</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <div v-if="showParentSelect && !isCreate" class="grid gap-2">

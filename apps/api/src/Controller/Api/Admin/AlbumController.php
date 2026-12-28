@@ -5,6 +5,7 @@ namespace App\Controller\Api\Admin;
 use App\Entity\Album;
 use App\Entity\Location;
 use App\Entity\Photo;
+use App\Enum\AlbumPhotoSort;
 use App\Enum\AlbumVisibility;
 use App\Http\Pagination;
 use App\Repository\AlbumRepository;
@@ -289,6 +290,14 @@ class AlbumController
             $album->setPhotosPerPage($payload['photosPerPage']);
         }
 
+        if (\array_key_exists('photoSort', $payload)) {
+            $photoSort = AlbumPhotoSort::tryFrom((string) $payload['photoSort']);
+            if (null === $photoSort) {
+                throw new BadRequestHttpException('photoSort must be one of: upload, recent.');
+            }
+            $album->setPhotoSort($photoSort);
+        }
+
         if (\array_key_exists('parentId', $payload)) {
             if (null === $payload['parentId']) {
                 $album->setParent(null);
@@ -516,6 +525,7 @@ class AlbumController
             'visibility' => $album->getVisibility()->value,
             'sortOrder' => $album->getSortOrder(),
             'photosPerPage' => $album->getPhotosPerPage(),
+            'photoSort' => $album->getPhotoSort()->value,
             'coverPhotoId' => $album->getCoverPhoto()?->getId()->toRfc4122(),
             'cover' => $this->normalizeCover($album->getCoverPhoto()),
             'parentId' => $album->getParent()?->getId()->toRfc4122(),

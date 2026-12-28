@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\AlbumPhotoSort;
 use App\Enum\AlbumVisibility;
 use App\Repository\AlbumRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -55,6 +56,9 @@ class Album
     /** Photos shown per page on the public album view (legacy `album.regs`). */
     #[ORM\Column(options: ['default' => 48])]
     private int $photosPerPage = 48;
+
+    #[ORM\Column(length: 16, enumType: AlbumPhotoSort::class, options: ['default' => 'upload'])]
+    private AlbumPhotoSort $photoSort = AlbumPhotoSort::Upload;
 
     /** Legacy gallery `id_album` when imported from v3. */
     #[ORM\Column(nullable: true, unique: true)]
@@ -210,6 +214,18 @@ class Album
     public function setPhotosPerPage(int $photosPerPage): static
     {
         $this->photosPerPage = max(1, $photosPerPage);
+
+        return $this;
+    }
+
+    public function getPhotoSort(): AlbumPhotoSort
+    {
+        return $this->photoSort;
+    }
+
+    public function setPhotoSort(AlbumPhotoSort $photoSort): static
+    {
+        $this->photoSort = $photoSort;
 
         return $this;
     }

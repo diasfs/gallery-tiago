@@ -45,6 +45,7 @@ function makeAlbum(overrides: Partial<AlbumDetail> = {}): AlbumDetail {
     viewCount: 21,
     ancestors: [],
     photosPerPage: 48,
+    photoSort: 'upload',
     ...overrides,
   }
 }

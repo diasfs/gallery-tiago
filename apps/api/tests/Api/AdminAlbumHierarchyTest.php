@@ -338,6 +338,23 @@ final class AdminAlbumHierarchyTest extends WebTestCase
         $this->assertSame((string) $this->parent->getId(), $data['parentId']);
     }
 
+    public function testUpdatePhotoSort(): void
+    {
+        $this->loginAsAdmin();
+        $this->client->jsonRequest('PATCH', '/api/admin/albums/'.$this->parent->getId(), [
+            'photoSort' => 'recent',
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $data = json_decode((string) $this->client->getResponse()->getContent(), true)['data'];
+        $this->assertSame('recent', $data['photoSort']);
+
+        $this->em->clear();
+        $album = $this->em->getRepository(Album::class)->find($this->parent->getId());
+        $this->assertNotNull($album);
+        $this->assertSame(\App\Enum\AlbumPhotoSort::Recent, $album->getPhotoSort());
+    }
+
     public function testUpdatePhotosPerPage(): void
     {
         $this->loginAsAdmin();

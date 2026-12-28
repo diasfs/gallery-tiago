@@ -76,9 +76,12 @@ export interface PhotoSummary {
   viewCount: number
 }
 
+export type AlbumPhotoSort = 'upload' | 'recent'
+
 export interface AlbumDetail extends AlbumSummary {
   ancestors: Array<{ slug: string; title: string }>
   photosPerPage: number
+  photoSort: AlbumPhotoSort
 }
 
 export interface PageMeta {
@@ -246,6 +249,7 @@ export interface AdminAlbum {
   visibility: 'public' | 'unlisted' | 'private'
   sortOrder: number
   photosPerPage: number
+  photoSort: AlbumPhotoSort
   coverPhotoId: string | null
   cover: AdminAlbumCover | null
   parentId: string | null

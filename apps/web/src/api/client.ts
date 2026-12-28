@@ -372,6 +372,7 @@ export interface AlbumWritePayload {
   visibility?: 'public' | 'unlisted' | 'private'
   sortOrder?: number
   photosPerPage?: number
+  photoSort?: 'upload' | 'recent'
   parentId?: string | null
   coverPhotoId?: string | null
   takenAt?: string | null
