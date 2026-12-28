@@ -6,7 +6,7 @@ final class SocialCrawlerDetector
 {
     private const PATTERN = '/'
         .'facebookexternalhit|Facebot|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|'
-        .'Slackbot|Discordbot|Applebot|Pinterest|Googlebot|bingbot'
+        .'Slackbot|Discordbot|Applebot|Pinterest'
         .'/i';
 
     public static function isSocialCrawler(?string $userAgent): bool

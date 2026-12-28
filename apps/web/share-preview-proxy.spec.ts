@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SHARE_PREVIEW_PATH } from './share-preview-proxy'
+import { CRAWLER_USER_AGENT, SHARE_PREVIEW_PATH } from './share-preview-proxy'
 
 describe('share-preview-proxy', () => {
   it('matches legacy and root public album/photo paths', () => {
@@ -14,5 +14,11 @@ describe('share-preview-proxy', () => {
     expect(SHARE_PREVIEW_PATH.test('/api/albums/summer')).toBe(false)
     expect(SHARE_PREVIEW_PATH.test('/robots.txt')).toBe(false)
     expect(SHARE_PREVIEW_PATH.test('/sitemap.xml')).toBe(false)
+  })
+
+  it('treats social apps as crawlers and leaves Googlebot on the SPA', () => {
+    expect(CRAWLER_USER_AGENT.test('facebookexternalhit/1.1')).toBe(true)
+    expect(CRAWLER_USER_AGENT.test('Mozilla/5.0 (compatible; Googlebot/2.1)')).toBe(false)
+    expect(CRAWLER_USER_AGENT.test('Mozilla/5.0 (compatible; bingbot/2.0)')).toBe(false)
   })
 })

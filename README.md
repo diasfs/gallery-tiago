@@ -93,7 +93,7 @@ Photo `filename` is set on upload and during v3 import. Existing databases upgra
 
 ### Social share previews (Open Graph)
 
-The SPA sets meta tags client-side for browser tabs, but social apps need server-rendered HTML. Symfony serves share previews for public album and photo URLs (root paths above, plus legacy `/albums/{slug}` and `/photos/{id}`) with `og:*` tags. In development, the Vite dev-server proxies crawler user-agents to the API. In production, use the nginx snippet in [`docs/deploy/nginx-share-preview.conf.example`](docs/deploy/nginx-share-preview.conf.example).
+The SPA sets meta tags client-side for browser tabs, but social apps need server-rendered HTML. Symfony serves share previews for public album and photo URLs (root paths above, plus legacy `/albums/{slug}` and `/photos/{id}`) with `og:*` tags. Googlebot and bingbot get the SPA (same HTML as browsers) so search engines can render the gallery. In development, the Vite dev-server proxies social crawler user-agents to the API. In production, use the nginx snippet in [`docs/deploy/nginx-share-preview.conf.example`](docs/deploy/nginx-share-preview.conf.example).
 
 ## Compose services
 

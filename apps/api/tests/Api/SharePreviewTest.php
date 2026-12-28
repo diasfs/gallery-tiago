@@ -257,6 +257,23 @@ final class SharePreviewTest extends WebTestCase
         $this->assertNotFalse(simplexml_load_string($xml));
     }
 
+    public function testGooglebotAlbumRequestRedirectsInsteadOfSharePreview(): void
+    {
+        $album = new Album('Beach', 'beach-googlebot');
+        $album->setVisibility(AlbumVisibility::Public);
+        $this->em->persist($album);
+        $this->em->flush();
+
+        $this->client->request(
+            'GET',
+            '/beach-googlebot',
+            server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'],
+        );
+
+        $this->assertResponseStatusCodeSame(302);
+        $this->assertStringEndsWith('/beach-googlebot', (string) $this->client->getResponse()->headers->get('Location'));
+    }
+
     public function testPhotoSharePreviewUsesForwardedPublicHost(): void
     {
         $album = new Album('Trip', 'trip-share-host');
