@@ -657,7 +657,7 @@ describe('PhotoView', () => {
     wrapper.unmount()
   })
 
-  it('shares the JPEG on download click when the browser can share files', async () => {
+  it('shares the JPEG on download click on touch when the browser can share files', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
@@ -670,6 +670,18 @@ describe('PhotoView', () => {
       canShare: vi.fn((data?: ShareData) => Boolean(data?.files?.length)),
       share: vi.fn().mockResolvedValue(undefined),
     })
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        media: '',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    )
 
     const wrapper = await mountLegacyView(makePhoto())
     await wrapper.find('[data-testid="photo-jpeg-download"]').trigger('click')

@@ -1,3 +1,11 @@
+/** File share on Windows/desktop Chrome/Edge opens the OS share sheet, not a save dialog. */
+function isFinePointerDesktop(): boolean {
+  if (typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches
+}
+
 function canShareJpegFiles(): boolean {
   if (typeof navigator.canShare !== 'function' || typeof navigator.share !== 'function') {
     return false
@@ -29,7 +37,7 @@ export async function handleJpegDownloadClick(
   url: string,
   filename: string,
 ): Promise<void> {
-  if (!canShareJpegFiles()) {
+  if (!canShareJpegFiles() || isFinePointerDesktop()) {
     return
   }
 
