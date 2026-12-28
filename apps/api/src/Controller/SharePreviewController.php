@@ -11,6 +11,7 @@ use App\Repository\LocationRepository;
 use App\Repository\PersonRepository;
 use App\Repository\PhotoRepository;
 use App\Repository\TagRepository;
+use App\Enum\AlbumVisibility;
 use App\Service\PublicSiteUrlBuilder;
 use App\Service\SharePreview;
 use App\Service\SharePreviewRenderer;
@@ -303,6 +304,7 @@ final class SharePreviewController
             imageType: $image['imageType'],
             imageWidth: $image['imageWidth'],
             imageHeight: $image['imageHeight'],
+            noindex: AlbumVisibility::Unlisted === $album->getVisibility(),
         );
     }
 
@@ -319,6 +321,7 @@ final class SharePreviewController
             imageType: $image['imageType'] ?? null,
             imageWidth: $image['imageWidth'] ?? null,
             imageHeight: $image['imageHeight'] ?? null,
+            noindex: AlbumVisibility::Unlisted === $album->getVisibility(),
         );
     }
 

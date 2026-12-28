@@ -43,6 +43,7 @@ final class PhotoPublicNormalizer
 
         return $this->summary($photo) + [
             'albumTitle' => $album->getTitle(),
+            'albumVisibility' => $album->getVisibility()->value,
             'albumAncestors' => $this->albumAncestors($album),
             'width' => $photo->getWidth(),
             'height' => $photo->getHeight(),

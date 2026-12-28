@@ -12,6 +12,9 @@ final class SharePreviewRenderer
         $imageTag = null !== $preview->imageUrl
             ? $this->renderImageTags($preview)
             : '';
+        $robotsTag = $preview->noindex
+            ? '<meta name="robots" content="noindex,nofollow" />'
+            : '';
 
         return <<<HTML
             <!doctype html>
@@ -22,6 +25,7 @@ final class SharePreviewRenderer
                 <title>{$title}</title>
                 <meta name="description" content="{$description}" />
                 <link rel="canonical" href="{$canonicalUrl}" />
+                {$robotsTag}
                 <meta property="og:title" content="{$title}" />
                 <meta property="og:description" content="{$description}" />
                 <meta property="og:type" content="website" />

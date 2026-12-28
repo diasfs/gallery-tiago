@@ -302,6 +302,24 @@ final class SharePreviewTest extends WebTestCase
         $this->assertStringEndsWith('/beach-googlebot', (string) $this->client->getResponse()->headers->get('Location'));
     }
 
+    public function testUnlistedAlbumSharePreviewIsNoindex(): void
+    {
+        $album = new Album('Quiet', 'quiet-unlisted');
+        $album->setVisibility(AlbumVisibility::Unlisted);
+        $this->em->persist($album);
+        $this->em->flush();
+
+        $this->client->request(
+            'GET',
+            '/quiet-unlisted',
+            server: ['HTTP_USER_AGENT' => 'Twitterbot/1.0'],
+        );
+
+        $this->assertResponseIsSuccessful();
+        $html = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('noindex', $html);
+    }
+
     public function testPhotoSharePreviewUsesForwardedPublicHost(): void
     {
         $album = new Album('Trip', 'trip-share-host');

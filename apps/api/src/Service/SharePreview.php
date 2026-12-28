@@ -12,6 +12,7 @@ final readonly class SharePreview
         public ?string $imageType = null,
         public ?int $imageWidth = null,
         public ?int $imageHeight = null,
+        public bool $noindex = false,
     ) {
     }
 }
