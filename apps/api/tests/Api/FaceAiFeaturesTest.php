@@ -277,6 +277,7 @@ final class FaceAiFeaturesTest extends WebTestCase
         $this->assertNotContains((string) $query->getId(), $ids);
         $this->assertSame((string) $close->getId(), $data[0]['personId']);
         $this->assertSame('Ana', $data[0]['name']);
+        $this->assertSame(1, $data[0]['faceCount']);
     }
 
     public function testSimilarPeopleByPersonRequiresEmbedding(): void

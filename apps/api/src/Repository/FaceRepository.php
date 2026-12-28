@@ -140,7 +140,7 @@ class FaceRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return list<array{personId: string, isNamed: bool, distance: float, name: ?string, avatarCropPath: ?string}>
+     * @return list<array{personId: string, isNamed: bool, distance: float, name: ?string, avatarCropPath: ?string, faceCount: int}>
      */
     public function findNearestPeople(array $embedding, int $limit = 20): array
     {
@@ -152,7 +152,13 @@ class FaceRepository extends ServiceEntityRepository
                     person.is_named,
                     person.name,
                     COALESCE(person.avatar_path, avatar_face.crop_path, nearest.crop_path) AS avatar_crop_path,
-                    nearest.dist
+                    nearest.dist,
+                    (
+                        SELECT COUNT(*)::int
+                        FROM face fc
+                        WHERE fc.person_id = person.id
+                          AND fc.deleted_at IS NULL
+                    ) AS face_count
                 FROM (
                     SELECT DISTINCT ON (face.person_id)
                         face.person_id,
@@ -180,6 +186,7 @@ class FaceRepository extends ServiceEntityRepository
                 'distance' => (float) $row['dist'],
                 'name' => $row['name'],
                 'avatarCropPath' => $row['avatar_crop_path'],
+                'faceCount' => (int) $row['face_count'],
             ],
             $rows,
         );

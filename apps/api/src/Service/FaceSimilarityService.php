@@ -64,7 +64,7 @@ final class FaceSimilarityService
         return $this->faces->findMergeCandidatesForPerson($personId, $this->clusterThreshold, $limit);
     }
 
-    /** @return list<array{personId: string, isNamed: bool, distance: float, name: ?string, avatarCropPath: ?string}> */
+    /** @return list<array{personId: string, isNamed: bool, distance: float, name: ?string, avatarCropPath: ?string, faceCount: int}> */
     public function searchPeopleByEmbedding(array $embedding, int $limit = 20): array
     {
         return $this->faces->findNearestPeople($embedding, $limit);
@@ -73,7 +73,7 @@ final class FaceSimilarityService
     /**
      * Nearest people to a person's representative face embedding (excludes self).
      *
-     * @return list<array{personId: string, isNamed: bool, distance: float, name: ?string, avatarCropPath: ?string}>
+     * @return list<array{personId: string, isNamed: bool, distance: float, name: ?string, avatarCropPath: ?string, faceCount: int}>
      *
      * @throws \InvalidArgumentException when the person has no embedding
      */
