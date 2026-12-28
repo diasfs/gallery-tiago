@@ -490,20 +490,33 @@ class PersonController
     private function applyFaceReassignment(Face $face, Request $request): JsonResponse
     {
         $payload = $this->decode($request);
-        $target = $this->resolvePersonForPhotoAttach($payload);
         $source = $face->getPerson();
+
+        if (\array_key_exists('personId', $payload) && null === $payload['personId']) {
+            $this->clearAvatarIfFace($source, $face);
+            $face->setPerson(null);
+            $this->em->flush();
+
+            return new JsonResponse(['data' => $this->normalizeFace($face)]);
+        }
+
+        $target = $this->resolvePersonForPhotoAttach($payload);
         if ($source?->getId()?->equals($target->getId()) === true) {
             return new JsonResponse(['data' => $this->normalizeFace($face)]);
         }
 
-        if (null !== $source && $source->getAvatarFace()?->getId()?->equals($face->getId()) === true) {
-            $source->setAvatarFace(null);
-        }
-
+        $this->clearAvatarIfFace($source, $face);
         $face->setPerson($target);
         $this->em->flush();
 
         return new JsonResponse(['data' => $this->normalizeFace($face)]);
+    }
+
+    private function clearAvatarIfFace(?Person $person, Face $face): void
+    {
+        if (null !== $person && $person->getAvatarFace()?->getId()?->equals($face->getId()) === true) {
+            $person->setAvatarFace(null);
+        }
     }
 
     #[Route('/api/admin/photos/{photoId}/faces/{faceId}', name: 'admin_photos_faces_reassign', methods: ['PATCH'])]

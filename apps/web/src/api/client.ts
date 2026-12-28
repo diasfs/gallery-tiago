@@ -491,7 +491,7 @@ export const adminApi = {
   reassignPhotoFace: (
     photoId: string,
     faceId: string,
-    payload: { personId?: string; name?: string },
+    payload: { personId?: string | null; name?: string },
   ) =>
     adminRequest<Face>(
       `/api/admin/photos/${encodeURIComponent(photoId)}/faces/${encodeURIComponent(faceId)}`,
@@ -573,7 +573,7 @@ export const adminApi = {
   reassignPersonFace: (
     personId: string,
     faceId: string,
-    payload: { personId?: string; name?: string },
+    payload: { personId?: string | null; name?: string },
   ) =>
     adminRequest<Face>(
       `/api/admin/people/${encodeURIComponent(personId)}/faces/${encodeURIComponent(faceId)}`,

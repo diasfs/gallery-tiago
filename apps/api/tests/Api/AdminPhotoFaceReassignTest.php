@@ -136,6 +136,40 @@ final class AdminPhotoFaceReassignTest extends WebTestCase
         $this->assertSame($aliceId, (string) $this->em->getRepository(Face::class)->find($faceBobId)?->getPerson()?->getId());
     }
 
+    public function testUnassignFaceClearsPersonAndAvatar(): void
+    {
+        $person = $this->namedPerson('Ana');
+        $face = $this->faceWithBbox($this->photo, $person);
+        $this->em->flush();
+        $person->setAvatarFace($face);
+        $this->em->flush();
+
+        $personId = (string) $person->getId();
+        $faceId = (string) $face->getId();
+        $photoId = (string) $this->photo->getId();
+
+        $this->loginAsAdmin();
+        $this->client->jsonRequest('PATCH', '/api/admin/photos/'.$photoId.'/faces/'.$faceId, [
+            'personId' => null,
+        ]);
+        $this->assertResponseIsSuccessful();
+        $payload = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertSame($faceId, $payload['data']['id']);
+        $this->assertNull($payload['data']['personId']);
+
+        $this->em->clear();
+        $reloaded = $this->em->getRepository(Face::class)->find($faceId);
+        $this->assertNotNull($reloaded);
+        $this->assertNull($reloaded->getPerson());
+        $this->assertFalse($reloaded->isDeleted());
+
+        $leftover = $this->em->getRepository(Person::class)->find($personId);
+        $this->assertNotNull($leftover);
+        $this->assertNull($leftover->getDeletedAt());
+        $this->assertSame('Ana', $leftover->getName());
+        $this->assertNull($leftover->getAvatarFace());
+    }
+
     public function testReassignClearsSourceAvatarFace(): void
     {
         $wrong = $this->namedPerson('Wrong');

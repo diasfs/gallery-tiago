@@ -85,11 +85,12 @@ onUnmounted(() => {
   document.removeEventListener('pointerdown', onDocumentPointerDown)
 })
 
-async function assign(payload: { personId?: string; name?: string }) {
+async function assign(payload: { personId?: string | null; name?: string }) {
   if (!props.face) {
     return
   }
   busy.value = true
+  const unlinking = payload.personId === null
   try {
     if (props.photoId) {
       await adminApi.reassignPhotoFace(props.photoId, props.face.id, payload)
@@ -103,13 +104,20 @@ async function assign(payload: { personId?: string; name?: string }) {
     emit('changed')
     emit('update:open', false)
   } catch (err) {
+    const fallback = unlinking ? 'Falha ao desvincular rosto.' : 'Falha ao vincular rosto.'
     emit(
       'error',
-      err instanceof ApiError ? `Falha ao vincular rosto: ${err.message}` : 'Falha ao vincular rosto.',
+      err instanceof ApiError
+        ? `${unlinking ? 'Falha ao desvincular rosto' : 'Falha ao vincular rosto'}: ${err.message}`
+        : fallback,
     )
   } finally {
     busy.value = false
   }
+}
+
+function unassign() {
+  void assign({ personId: null })
 }
 
 function selectPerson(person: AdminPerson) {
@@ -172,6 +180,16 @@ function createAndAssign() {
       </div>
 
       <DialogFooter>
+        <Button
+          v-if="face?.personId"
+          type="button"
+          variant="outline"
+          :disabled="busy"
+          data-testid="face-reassign-unassign"
+          @click="unassign"
+        >
+          Desvincular
+        </Button>
         <Button type="button" variant="outline" :disabled="busy" @click="close">Cancelar</Button>
         <Button
           type="button"

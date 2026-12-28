@@ -528,6 +528,43 @@ describe('PhotoEditView people list', () => {
     wrapper.unmount()
   })
 
+  it('unassigns a linked face via PATCH personId null', async () => {
+    const before = makePhoto({
+      width: 200,
+      height: 100,
+      avifPath: 'avifs/aa/photo-1.avif',
+      faces: [makeFace()],
+    })
+    const after = makePhoto({
+      width: 200,
+      height: 100,
+      avifPath: 'avifs/aa/photo-1.avif',
+      faces: [makeFace({ personId: null, name: null })],
+    })
+    mockedApi.reassignPhotoFace.mockResolvedValue({
+      id: 'face-1',
+      photoId: 'photo-1',
+      personId: null,
+      cropPath: 'faces/aa/face-1.jpg',
+      hasEmbedding: true,
+    })
+    const wrapper = await mountView(before)
+    mockedApi.getPhoto.mockResolvedValue(after)
+
+    await wrapper.get('[data-testid="photo-face-reassign"]').trigger('click')
+    await flushPromises()
+
+    const unassign = document.querySelector('[data-testid="face-reassign-unassign"]') as HTMLButtonElement
+    expect(unassign).toBeTruthy()
+    unassign.click()
+    await flushPromises()
+
+    expect(mockedApi.reassignPhotoFace).toHaveBeenCalledWith('photo-1', 'face-1', { personId: null })
+    expect(wrapper.text()).not.toContain('Ana')
+
+    wrapper.unmount()
+  })
+
   it('removes one face via deletePersonFace', async () => {
     mockedApi.deletePersonFace.mockResolvedValue({
       id: 'person-1',
