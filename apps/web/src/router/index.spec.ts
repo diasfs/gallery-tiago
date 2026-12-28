@@ -12,7 +12,10 @@ describe('public router', () => {
           name: 'photo',
           component: { template: '<div />' },
         },
-        { path: '/albums/:slug', name: 'album-legacy', component: { template: '<div />' } },
+        {
+          path: '/albums/:slug',
+          redirect: (to) => ({ name: 'album', params: { slug: String(to.params.slug) } }),
+        },
         { path: '/:slug', name: 'album', component: { template: '<div />' } },
       ],
     })
@@ -32,6 +35,7 @@ describe('public router', () => {
     expect(router.currentRoute.value.params.slug).toBe('summer')
 
     await router.push('/albums/summer')
-    expect(router.currentRoute.value.name).toBe('album-legacy')
+    expect(router.currentRoute.value.name).toBe('album')
+    expect(router.currentRoute.value.params.slug).toBe('summer')
   })
 })

@@ -51,9 +51,7 @@ const router = createRouter({
     },
     {
       path: '/albums/:slug',
-      name: 'album-legacy',
-      component: () => import('../views/AlbumView.vue'),
-      props: true,
+      redirect: (to) => ({ name: 'album', params: { slug: String(to.params.slug) } }),
     },
     {
       path: '/photos/:id',

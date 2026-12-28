@@ -146,6 +146,12 @@ async function load() {
 
     emit('photoLoaded', photo.value.id)
     loading.value = false
+    if (props.id && photo.value.albumSlug && photo.value.filename) {
+      void router.replace({
+        ...photoPath({ albumSlug: photo.value.albumSlug, filename: photo.value.filename }),
+        query: route.query,
+      })
+    }
     void loadSecondary(generation, photo.value.id)
   } catch {
     if (generation === loadGeneration) {
