@@ -214,7 +214,8 @@ final class SharePreviewTest extends WebTestCase
         $body = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString('User-agent: *', $body);
         $this->assertStringContainsString('Disallow: /admin', $body);
-        $this->assertStringContainsString('Disallow: /api/', $body);
+        $this->assertStringContainsString('Disallow: /api/admin', $body);
+        $this->assertStringNotContainsString("Disallow: /api/\n", $body);
         $this->assertStringNotContainsString('<html', $body);
         $this->assertMatchesRegularExpression('#^Sitemap: https?://\S+/sitemap\.xml$#m', $body);
     }

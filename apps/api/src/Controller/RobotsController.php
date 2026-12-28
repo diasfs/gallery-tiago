@@ -20,7 +20,7 @@ final class RobotsController
     public function __invoke(Request $request): Response
     {
         return new Response(
-            "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ".$this->siteUrls->page('sitemap.xml', $request)."\n",
+            "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/admin\n\nSitemap: ".$this->siteUrls->page('sitemap.xml', $request)."\n",
             Response::HTTP_OK,
             ['Content-Type' => 'text/plain; charset=UTF-8'],
         );
