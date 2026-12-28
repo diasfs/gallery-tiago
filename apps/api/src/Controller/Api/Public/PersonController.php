@@ -91,7 +91,7 @@ class PersonController
     {
         $person = $this->findPersonOrFail($id);
         $page = Pagination::page($request);
-        $perPage = Pagination::perPage($request, self::DEFAULT_PHOTO_PER_PAGE);
+        $perPage = Pagination::perPage($request, self::DEFAULT_PHOTO_PER_PAGE, 500);
         $result = $this->photos->findVisibleByPersonIdPaginated($person->getId(), $page, $perPage);
 
         return new JsonResponse([

@@ -1109,6 +1109,21 @@ final class PersonMergeTest extends WebTestCase
         $this->assertStringNotContainsString('/var/gallery', (string) $this->client->getResponse()->getContent());
     }
 
+    public function testPublicPersonPhotosPerPageIsCappedAtFiveHundred(): void
+    {
+        $person = new Person();
+        $person->setName('Paginated');
+        $person->setIsNamed(true);
+        $this->em->persist($person);
+        $this->em->flush();
+
+        $this->client->request('GET', '/api/people/'.$person->getId().'/photos?perPage=999');
+
+        $this->assertResponseIsSuccessful();
+        $body = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertSame(500, $body['meta']['perPage']);
+    }
+
     public function testPublicPersonPhotosReturns404ForUnknownPerson(): void
     {
         $this->client->request('GET', '/api/people/00000000-0000-0000-0000-000000000000/photos');

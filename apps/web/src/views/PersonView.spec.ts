@@ -79,7 +79,7 @@ function makePhoto(overrides: Partial<PhotoSummary> = {}): PhotoSummary {
   }
 }
 
-async function mountView(personId = 'person-1') {
+async function mountView(personId = 'person-1', query: Record<string, string> = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -92,7 +92,7 @@ async function mountView(personId = 'person-1') {
       },
     ],
   })
-  await router.push({ name: 'person', params: { id: personId } })
+  await router.push({ name: 'person', params: { id: personId }, query })
   await router.isReady()
 
   const wrapper = mount(PersonView, {
@@ -123,6 +123,23 @@ describe('PersonView', () => {
   afterEach(() => {
     document.body.innerHTML = ''
     resetAdminSessionCache()
+  })
+
+  it('requests the per-page size from the query, defaulting to 50', async () => {
+    const first = await mountView('person-1', { perPage: '200' })
+    await flushPromises()
+    expect(mockedApi.getPersonPhotos).toHaveBeenLastCalledWith('person-1', {
+      page: 1,
+      perPage: 200,
+    })
+    first.wrapper.unmount()
+
+    await mountView('person-1', { perPage: '73' })
+    await flushPromises()
+    expect(mockedApi.getPersonPhotos).toHaveBeenLastCalledWith('person-1', {
+      page: 1,
+      perPage: 50,
+    })
   })
 
   it('hides admin name/merge controls for anonymous visitors', async () => {
