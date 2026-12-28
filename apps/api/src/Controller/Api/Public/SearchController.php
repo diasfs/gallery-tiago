@@ -22,6 +22,7 @@ class SearchController
 {
     private const DEFAULT_ALBUM_PER_PAGE = 24;
     private const DEFAULT_PHOTO_PER_PAGE = 48;
+    private const MAX_PER_PAGE = 500;
 
     public function __construct(
         private readonly AlbumRepository $albums,
@@ -37,8 +38,8 @@ class SearchController
         $scope = $this->scopeFromRequest($request);
         $albumPage = max(1, (int) $request->query->get('albumPage', 1));
         $photoPage = max(1, (int) $request->query->get('photoPage', 1));
-        $albumPerPage = min(100, max(1, (int) $request->query->get('albumPerPage', self::DEFAULT_ALBUM_PER_PAGE)));
-        $photoPerPage = min(100, max(1, (int) $request->query->get('photoPerPage', self::DEFAULT_PHOTO_PER_PAGE)));
+        $albumPerPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query->get('albumPerPage', self::DEFAULT_ALBUM_PER_PAGE)));
+        $photoPerPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query->get('photoPerPage', self::DEFAULT_PHOTO_PER_PAGE)));
 
         if (!$this->hasCriteria($filters)) {
             return new JsonResponse([

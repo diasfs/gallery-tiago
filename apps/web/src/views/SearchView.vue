@@ -7,10 +7,13 @@ import AlbumGrid from '../components/AlbumGrid.vue'
 import PaginationBar from '../components/PaginationBar.vue'
 import PhotoGrid from '../components/PhotoGrid.vue'
 import PublicSearchBar, { type PublicSearchBarState } from '../components/PublicSearchBar.vue'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
+  SEARCH_PER_PAGE_OPTIONS,
   hasSearchCriteria,
   resolveSearchPillLabels,
   searchParamsFromState,
+  searchPerPageFromQuery,
   searchRouteQuery,
   searchStateFromQuery,
 } from '../lib/publicSearch'
@@ -37,6 +40,8 @@ const photoPage = computed(() => {
   const raw = Number(route.query.photoPage ?? 1)
   return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1
 })
+
+const perPage = computed(() => searchPerPageFromQuery(route.query))
 
 const showAlbums = computed(() => bar.value.scope === 'albums' || bar.value.scope === 'both')
 const showPhotos = computed(() => bar.value.scope === 'photos' || bar.value.scope === 'both')
@@ -65,6 +70,7 @@ async function loadFromRoute() {
       searchParamsFromState(bar.value, {
         albumPage: albumPage.value,
         photoPage: photoPage.value,
+        perPage: perPage.value,
       }),
     )
     albums.value = result.data.albums
@@ -96,21 +102,25 @@ async function loadFromRoute() {
 
 function onSubmit(state: PublicSearchBarState) {
   bar.value = state
-  void router.push({ name: 'search', query: searchRouteQuery(state) })
+  void router.push({ name: 'search', query: searchRouteQuery(state, { perPage: perPage.value }) })
 }
 
 function setAlbumPage(page: number) {
   void router.push({
     name: 'search',
-    query: searchRouteQuery(bar.value, { albumPage: page, photoPage: photoPage.value }),
+    query: searchRouteQuery(bar.value, { albumPage: page, photoPage: photoPage.value, perPage: perPage.value }),
   })
 }
 
 function setPhotoPage(page: number) {
   void router.push({
     name: 'search',
-    query: searchRouteQuery(bar.value, { albumPage: albumPage.value, photoPage: page }),
+    query: searchRouteQuery(bar.value, { albumPage: albumPage.value, photoPage: page, perPage: perPage.value }),
   })
+}
+
+function setPerPage(value: unknown) {
+  void router.push({ name: 'search', query: searchRouteQuery(bar.value, { perPage: Number(value) }) })
 }
 
 watch(
@@ -127,6 +137,20 @@ watch(
     <h1>Busca</h1>
     <PublicSearchBar v-model="bar" data-testid="search-page-bar" @submit="onSubmit" />
 
+    <div v-if="!idle" class="search-page__per-page">
+      <span id="search-per-page-label">Resultados por página</span>
+      <Select :model-value="String(perPage)" @update:model-value="setPerPage">
+        <SelectTrigger size="sm" class="w-24" aria-labelledby="search-per-page-label" data-testid="search-per-page">
+          <SelectValue>{{ perPage }}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="option in SEARCH_PER_PAGE_OPTIONS" :key="option" :value="String(option)">
+            {{ option }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+
     <p v-if="idle" class="search-page__hint" data-testid="search-idle">
       Digite uma consulta, pessoas, tags ou uma data para encontrar fotos e álbuns públicos.
     </p>
@@ -142,7 +166,7 @@ watch(
             class="pager"
             :page="albumPage"
             :total="albumTotal"
-            :per-page="24"
+            :per-page="perPage"
             @update:page="setAlbumPage"
           />
         </template>
@@ -157,7 +181,7 @@ watch(
             class="pager"
             :page="photoPage"
             :total="photoTotal"
-            :per-page="48"
+            :per-page="perPage"
             @update:page="setPhotoPage"
           />
         </template>
@@ -177,6 +201,15 @@ watch(
 .search-page__empty,
 .search-page__count {
   color: var(--muted, #888);
+}
+
+.search-page__per-page {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  color: var(--muted, #888);
+  font-size: 0.875rem;
 }
 
 .search-page__section {

@@ -233,6 +233,16 @@ final class PublicSearchTest extends WebTestCase
         $this->assertSame([], $body['data']['photos']);
     }
 
+    public function testSearchPerPageAllowsUpTo500(): void
+    {
+        $this->client->request('GET', '/api/search?q=Paris&scope=both&albumPerPage=500&photoPerPage=900');
+
+        $this->assertResponseIsSuccessful();
+        $body = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertSame(500, $body['meta']['albums']['perPage']);
+        $this->assertSame(500, $body['meta']['photos']['perPage']);
+    }
+
     public function testSearchByDateRange(): void
     {
         $this->client->request('GET', '/api/search?from=2024-06-01&to=2024-06-30&scope=both');

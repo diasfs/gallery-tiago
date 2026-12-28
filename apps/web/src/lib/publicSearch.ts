@@ -82,10 +82,17 @@ export async function resolveSearchPillLabels(state: PublicSearchBarState): Prom
   return { ...state, people, tags }
 }
 
-export function searchParamsFromState(
-  state: PublicSearchBarState,
-  pages: { albumPage?: number; photoPage?: number } = {},
-): PublicSearchParams {
+export const SEARCH_PER_PAGE_OPTIONS = [50, 100, 200, 500] as const
+export const SEARCH_DEFAULT_PER_PAGE = SEARCH_PER_PAGE_OPTIONS[0]
+
+type SearchPages = { albumPage?: number; photoPage?: number; perPage?: number }
+
+export function searchPerPageFromQuery(query: LocationQuery): number {
+  const raw = Number(query.perPage)
+  return (SEARCH_PER_PAGE_OPTIONS as readonly number[]).includes(raw) ? raw : SEARCH_DEFAULT_PER_PAGE
+}
+
+export function searchParamsFromState(state: PublicSearchBarState, pages: SearchPages = {}): PublicSearchParams {
   const params: PublicSearchParams = {
     q: state.q.trim() || undefined,
     scope: state.scope,
@@ -93,6 +100,8 @@ export function searchParamsFromState(
     tag: state.tags.map((t) => t.slug),
     albumPage: pages.albumPage,
     photoPage: pages.photoPage,
+    albumPerPage: pages.perPage,
+    photoPerPage: pages.perPage,
   }
 
   if (state.dateMode === 'year' && /^\d{4}$/.test(state.year.trim())) {
@@ -108,7 +117,7 @@ export function searchParamsFromState(
   return params
 }
 
-export function searchRouteQuery(state: PublicSearchBarState, pages: { albumPage?: number; photoPage?: number } = {}) {
+export function searchRouteQuery(state: PublicSearchBarState, pages: SearchPages = {}) {
   const params = searchParamsFromState(state, pages)
   const query: Record<string, string | string[]> = {}
   if (params.q) query.q = params.q
@@ -120,6 +129,7 @@ export function searchRouteQuery(state: PublicSearchBarState, pages: { albumPage
   if (params.to) query.to = params.to
   if (pages.albumPage && pages.albumPage > 1) query.albumPage = String(pages.albumPage)
   if (pages.photoPage && pages.photoPage > 1) query.photoPage = String(pages.photoPage)
+  if (pages.perPage && pages.perPage !== SEARCH_DEFAULT_PER_PAGE) query.perPage = String(pages.perPage)
   return query
 }
 

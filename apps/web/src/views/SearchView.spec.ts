@@ -132,6 +132,30 @@ describe('SearchView', () => {
     wrapper.unmount()
   })
 
+  it('requests the per-page size from the query, defaulting to 50', async () => {
+    mockedApi.search.mockResolvedValue({
+      data: { albums: [], photos: [] },
+      meta: {
+        albums: { page: 1, perPage: 200, total: 0 },
+        photos: { page: 1, perPage: 200, total: 0 },
+      },
+    })
+
+    const first = await mountAt({ q: 'Beach', perPage: '200' })
+    await flushPromises()
+    expect(mockedApi.search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ albumPerPage: 200, photoPerPage: 200 }),
+    )
+    first.wrapper.unmount()
+
+    const second = await mountAt({ q: 'Beach', perPage: '73' })
+    await flushPromises()
+    expect(mockedApi.search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ albumPerPage: 50, photoPerPage: 50 }),
+    )
+    second.wrapper.unmount()
+  })
+
   it('submitting the bar updates the route query including date mode', async () => {
     mockedApi.search.mockResolvedValue({
       data: { albums: [], photos: [] },
