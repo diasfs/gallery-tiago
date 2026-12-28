@@ -6,10 +6,16 @@ import type { AlbumSummary } from '../api/types'
 import AlbumGrid from '../components/AlbumGrid.vue'
 import PaginationBar from '../components/PaginationBar.vue'
 import { useSiteConfig } from '../composables/useSiteConfig'
+import { usePageMeta } from '../composables/usePageMeta'
 
 const route = useRoute()
 const router = useRouter()
 const { mostViewedHomeEnabled, loading: siteConfigLoading } = useSiteConfig()
+
+usePageMeta({
+  title: 'Galeria de fotos',
+  description: 'Álbuns de fotos, viagens e eventos',
+})
 
 const albums = ref<AlbumSummary[]>([])
 const total = ref(0)

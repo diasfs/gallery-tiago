@@ -4,9 +4,10 @@ export interface PageMeta {
   title: string
   description?: string | null
   image?: string | null
+  robots?: string | null
 }
 
-const DEFAULT_TITLE = 'Gallery'
+const DEFAULT_TITLE = 'Galeria de fotos'
 const MANAGED_ATTR = 'data-gallery-meta'
 
 function upsertMeta(property: string, content: string, isName = false): HTMLMetaElement {
@@ -15,11 +16,15 @@ function upsertMeta(property: string, content: string, isName = false): HTMLMeta
     : `meta[property="${property}"][${MANAGED_ATTR}]`
   let element = document.head.querySelector<HTMLMetaElement>(selector)
   if (!element) {
+    const existingSelector = isName ? `meta[name="${property}"]` : `meta[property="${property}"]`
+    element = document.head.querySelector<HTMLMetaElement>(existingSelector)
+  }
+  if (!element) {
     element = document.createElement('meta')
     element.setAttribute(isName ? 'name' : 'property', property)
-    element.setAttribute(MANAGED_ATTR, '')
     document.head.appendChild(element)
   }
+  element.setAttribute(MANAGED_ATTR, '')
   element.setAttribute('content', content)
   return element
 }
@@ -50,6 +55,10 @@ export function applyPageMeta(meta: PageMeta | null): void {
   if (meta.image) {
     upsertMeta('og:image', meta.image)
     upsertMeta('twitter:image', meta.image, true)
+  }
+
+  if (meta.robots) {
+    upsertMeta('robots', meta.robots, true)
   }
 }
 

@@ -3,6 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '../api/client'
 import type { Tag } from '../api/types'
+import { usePageMeta } from '../composables/usePageMeta'
+
+usePageMeta({
+  title: 'Tags · Gallery',
+  description: 'Fotos agrupadas por tag',
+})
 
 const tags = ref<Tag[]>([])
 const loading = ref(true)

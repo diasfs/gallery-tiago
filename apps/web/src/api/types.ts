@@ -147,6 +147,7 @@ export interface PhotoDetail {
   albumSlug: string
   filename: string | null
   albumTitle: string
+  albumVisibility?: 'public' | 'unlisted' | 'private'
   albumAncestors: Array<{ slug: string; title: string }>
   title: string | null
   width: number | null

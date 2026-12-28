@@ -13,6 +13,7 @@ import {
   SEARCH_PER_PAGE_OPTIONS,
   searchPerPageFromQuery,
 } from '../lib/publicSearch'
+import { usePageMeta } from '../composables/usePageMeta'
 
 const props = defineProps<{ id: string }>()
 const route = useRoute()
@@ -25,6 +26,19 @@ const total = ref(0)
 const perPage = computed(() => searchPerPageFromQuery(route.query))
 const loading = ref(true)
 const notFound = ref(false)
+
+usePageMeta(
+  computed(() => {
+    if (notFound.value) {
+      return { title: 'Pessoa não encontrada', robots: 'noindex,nofollow' }
+    }
+    if (!person.value?.name) return null
+    return {
+      title: `${person.value.name} · Gallery`,
+      description: `Fotos de ${person.value.name}`,
+    }
+  }),
+)
 
 const page = computed(() => {
   const raw = Number(route.query.page ?? 1)

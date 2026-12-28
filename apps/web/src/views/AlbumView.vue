@@ -148,11 +148,15 @@ const hasCoordinates = computed(
 
 usePageMeta(
   computed(() => {
+    if (notFound.value) {
+      return { title: 'Álbum não encontrado', robots: 'noindex,nofollow' }
+    }
     if (!album.value) return null
     return {
       title: album.value.title,
       description: albumMetaDescription(album.value.title, album.value.takenAt, album.value.takenAtEnd),
       image: album.value.coverPhoto ? absoluteMediaUrl(photoDisplayUrl(album.value.coverPhoto)) : null,
+      robots: album.value.visibility === 'unlisted' ? 'noindex,nofollow' : null,
     }
   }),
 )

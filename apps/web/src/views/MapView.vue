@@ -3,6 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import { api, photoDisplayUrl } from '../api/client'
 import type { AlbumSummary } from '../api/types'
 import AlbumClusterMap, { type AlbumMapMarker } from '../components/AlbumClusterMap.vue'
+import { usePageMeta } from '../composables/usePageMeta'
+
+usePageMeta({
+  title: 'Mapa · Gallery',
+  description: 'Álbuns no mapa',
+})
 
 const albums = ref<AlbumSummary[]>([])
 const loading = ref(true)

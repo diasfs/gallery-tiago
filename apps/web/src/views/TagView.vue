@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import type { PhotoSummary, TagDetail } from '../api/types'
 import PhotoGrid from '../components/PhotoGrid.vue'
 import PaginationBar from '../components/PaginationBar.vue'
+import { usePageMeta } from '../composables/usePageMeta'
 
 const props = defineProps<{ slug: string }>()
 const route = useRoute()
@@ -16,6 +17,19 @@ const total = ref(0)
 const perPage = 48
 const loading = ref(true)
 const notFound = ref(false)
+
+usePageMeta(
+  computed(() => {
+    if (notFound.value) {
+      return { title: 'Tag não encontrada', robots: 'noindex,nofollow' }
+    }
+    if (!detail.value) return null
+    return {
+      title: `${detail.value.tag.name} · Gallery`,
+      description: `Fotos com a tag ${detail.value.tag.name}`,
+    }
+  }),
+)
 
 const page = computed(() => {
   const raw = Number(route.query.page ?? 1)

@@ -6,6 +6,7 @@ import type { LocationDetail, PhotoSummary } from '../api/types'
 import PhotoGrid from '../components/PhotoGrid.vue'
 import LocationMap from '../components/LocationMap.vue'
 import PaginationBar from '../components/PaginationBar.vue'
+import { usePageMeta } from '../composables/usePageMeta'
 
 const props = defineProps<{ id: string }>()
 const route = useRoute()
@@ -17,6 +18,19 @@ const total = ref(0)
 const perPage = 48
 const loading = ref(true)
 const notFound = ref(false)
+
+usePageMeta(
+  computed(() => {
+    if (notFound.value) {
+      return { title: 'Local não encontrado', robots: 'noindex,nofollow' }
+    }
+    if (!detail.value) return null
+    return {
+      title: `${detail.value.location.name} · Gallery`,
+      description: `Fotos em ${detail.value.location.name}`,
+    }
+  }),
+)
 
 const page = computed(() => {
   const raw = Number(route.query.page ?? 1)

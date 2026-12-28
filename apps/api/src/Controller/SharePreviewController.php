@@ -63,7 +63,7 @@ final class SharePreviewController
     #[Route('/', name: 'share_preview_home', methods: ['GET'], priority: 40)]
     public function home(Request $request): Response
     {
-        return $this->respond($request, $this->previewForStaticPage('Gallery', 'Galeria de fotos', $request, ''));
+        return $this->respond($request, $this->previewForStaticPage('Galeria de fotos', 'Álbuns de fotos, viagens e eventos', $request, ''));
     }
 
     #[Route(

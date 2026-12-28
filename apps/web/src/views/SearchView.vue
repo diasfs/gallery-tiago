@@ -18,6 +18,13 @@ import {
   searchStateFromQuery,
 } from '../lib/publicSearch'
 import { SEARCH_NAV_QUERY, clearPhotoNav, writeSearchPage } from '../lib/photoNavContext'
+import { usePageMeta } from '../composables/usePageMeta'
+
+usePageMeta({
+  title: 'Busca · Gallery',
+  description: 'Busca de álbuns e fotos',
+  robots: 'noindex,follow',
+})
 
 const route = useRoute()
 const router = useRouter()

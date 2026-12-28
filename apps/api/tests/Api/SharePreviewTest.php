@@ -407,7 +407,7 @@ final class SharePreviewTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $html = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString('og:title', $html);
-        $this->assertStringContainsString('Gallery', $html);
+        $this->assertStringContainsString('Galeria de fotos', $html);
         $this->assertMatchesRegularExpression('#og:url" content="https?://[^"]+/"#', $html);
     }
 

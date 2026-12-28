@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import { usePageMeta } from '../composables/usePageMeta'
+
+usePageMeta({
+  title: 'Página não encontrada',
+  robots: 'noindex,nofollow',
+})
 </script>
 
 <template>

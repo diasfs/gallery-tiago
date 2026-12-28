@@ -192,12 +192,16 @@ const breadcrumbCurrent = computed(() => photo.value?.title?.trim() || 'Sem tít
 
 usePageMeta(
   computed(() => {
+    if (notFound.value) {
+      return { title: 'Foto não encontrada', robots: 'noindex,nofollow' }
+    }
     if (!photo.value) return null
     const title = photo.value.title?.trim() || 'Foto sem título'
     return {
       title: `${title} · Gallery`,
       description: `${title} — ${photo.value.albumTitle}`,
       image: absoluteMediaUrl(photoDisplayUrl(photo.value)),
+      robots: photo.value.albumVisibility === 'unlisted' ? 'noindex,nofollow' : null,
     }
   }),
 )
