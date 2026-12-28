@@ -5,6 +5,7 @@ import { ExternalLink } from '@lucide/vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -25,6 +26,8 @@ import {
 import { adminApi, ApiError, mediaUrl } from '../../api/client'
 import type { AdminPerson, FaceSearchMatch, MergeSuggestion, PeopleScope, PeopleScopeCounts, PeopleSort } from '../../api/types'
 import FaceGalleryScanPanel from '../../components/admin/FaceGalleryScanPanel.vue'
+import FacePersonMergeDialog from '../../components/admin/FacePersonMergeDialog.vue'
+import type { FaceMergeTarget } from '../../components/admin/FacePersonMergeDialog.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { useAdminPersonSearch } from '../../composables/useAdminPersonSearch'
 
@@ -46,7 +49,16 @@ const faceMatches = ref<FaceSearchMatch[]>([])
 const faceSearchLoading = ref(false)
 const faceSearchError = ref<string | null>(null)
 const faceSearchPanel = ref<HTMLElement | null>(null)
+const faceSearchSource = ref<AdminPerson | null>(null)
+const facePersonSelected = ref<AdminPerson | null>(null)
+const selectedFaceMatchIds = ref<string[]>([])
+const faceMergeOpen = ref(false)
+const mergingFaceMatches = ref(false)
 const facePersonForm = reactive({ personId: '' })
+const selectedFaceMatchCount = computed(() => selectedFaceMatchIds.value.length)
+const selectedFaceMatches = computed(() =>
+  faceMatches.value.filter((match) => selectedFaceMatchIds.value.includes(match.personId)),
+)
 const {
   query: facePersonQuery,
   results: facePersonResults,
@@ -265,6 +277,8 @@ async function onFaceSearch(event: Event) {
   faceSearchLoading.value = true
   faceSearchError.value = null
   faceMatches.value = []
+  faceSearchSource.value = null
+  selectedFaceMatchIds.value = []
   try {
     faceMatches.value = await adminApi.searchPeopleByFace(file)
   } catch (err) {
@@ -300,15 +314,53 @@ function onDocumentPointerDown(event: Event) {
 
 function selectFacePerson(candidate: AdminPerson) {
   facePersonForm.personId = candidate.id
+  facePersonSelected.value = candidate
   facePersonQuery.value = candidate.name ?? ''
   facePersonResults.value = []
   closeFacePersonSearch()
+}
+
+function resolveFaceSearchSource(personId: string): AdminPerson | null {
+  return (
+    people.value.find((person) => person.id === personId) ??
+    (facePersonSelected.value?.id === personId ? facePersonSelected.value : null) ??
+    (faceSearchSource.value?.id === personId ? faceSearchSource.value : null)
+  )
+}
+
+function faceMatchLabel(match: FaceSearchMatch): string {
+  if (match.isNamed && match.name) return match.name
+  return 'Sem nome'
+}
+
+function toggleFaceMatchSelection(personId: string, checked: boolean | 'indeterminate') {
+  if (checked === true) {
+    if (!selectedFaceMatchIds.value.includes(personId)) selectedFaceMatchIds.value.push(personId)
+    return
+  }
+  selectedFaceMatchIds.value = selectedFaceMatchIds.value.filter((id) => id !== personId)
+}
+
+function toggleFaceMatchFromRow(personId: string) {
+  if (mergingFaceMatches.value) return
+  toggleFaceMatchSelection(personId, !selectedFaceMatchIds.value.includes(personId))
+}
+
+function openFaceMergeDialog() {
+  if (selectedFaceMatchCount.value === 0) {
+    faceSearchError.value = 'Selecione ao menos uma pessoa para mesclar.'
+    return
+  }
+  faceSearchError.value = null
+  faceMergeOpen.value = true
 }
 
 async function runFaceSearchByPerson(personId: string) {
   faceSearchLoading.value = true
   faceSearchError.value = null
   faceMatches.value = []
+  selectedFaceMatchIds.value = []
+  faceSearchSource.value = resolveFaceSearchSource(personId)
   try {
     faceMatches.value = await adminApi.searchPeopleByPerson(personId)
     faceSearchPanel.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -317,6 +369,55 @@ async function runFaceSearchByPerson(personId: string) {
       err instanceof ApiError ? err.message : 'Não foi possível buscar por rosto.'
   } finally {
     faceSearchLoading.value = false
+  }
+}
+
+async function mergeSelectedFaceMatches(target: FaceMergeTarget) {
+  const survivorId = target.id
+  const selected = faceMatches.value.filter((match) => selectedFaceMatchIds.value.includes(match.personId))
+  if (selected.length === 0) {
+    faceSearchError.value = 'Selecione ao menos uma pessoa para mesclar.'
+    return
+  }
+  const source = faceSearchSource.value
+  const sourceIds = [
+    ...(source && source.id !== survivorId ? [source.id] : []),
+    ...selected.filter((match) => match.personId !== survivorId).map((match) => match.personId),
+  ]
+  if (sourceIds.length === 0) {
+    faceSearchError.value = 'Selecione outra pessoa para mesclar.'
+    return
+  }
+  mergingFaceMatches.value = true
+  faceSearchError.value = null
+  try {
+    for (const sourceId of sourceIds) {
+      await adminApi.mergePerson(sourceId, survivorId)
+    }
+    selectedFaceMatchIds.value = []
+    faceMergeOpen.value = false
+    await load()
+    const listed = people.value.find((person) => person.id === survivorId)
+    if (listed) {
+      faceSearchSource.value = listed
+    } else if (source && survivorId === source.id) {
+      faceSearchSource.value = source
+    } else {
+      faceSearchSource.value = {
+        id: target.id,
+        name: target.name,
+        isNamed: target.isNamed,
+        faceCount: target.faceCount,
+        avatarFaceId: null,
+        avatarCropPath: target.avatarCropPath,
+      }
+    }
+    await runFaceSearchByPerson(survivorId)
+  } catch (err) {
+    faceSearchError.value =
+      err instanceof ApiError ? `Falha ao mesclar: ${err.message}` : 'Falha ao mesclar pessoa.'
+  } finally {
+    mergingFaceMatches.value = false
   }
 }
 
@@ -479,34 +580,67 @@ onUnmounted(() => {
       <Alert v-if="faceSearchError" variant="destructive">
         <AlertDescription>{{ faceSearchError }}</AlertDescription>
       </Alert>
-      <ul v-if="faceMatches.length > 0" class="space-y-2" data-testid="face-search-results">
-        <li
-          v-for="match in faceMatches"
-          :key="match.personId"
-          class="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
-        >
-          <div class="flex items-center gap-3">
-            <img
-              v-if="mediaUrl(match.avatarCropPath)"
-              :src="mediaUrl(match.avatarCropPath)!"
-              alt=""
-              class="size-10 rounded-md object-cover bg-muted"
-            />
-            <div>
-              <p class="font-medium">{{ match.name ?? 'Sem nome' }}</p>
-              <p class="text-xs text-muted-foreground">distância {{ match.distance.toFixed(3) }}</p>
-            </div>
-          </div>
-          <Button as-child variant="outline" size="sm">
-            <RouterLink :to="{ name: 'admin-person-edit', params: { id: match.personId } }">
-              Abrir
-            </RouterLink>
+      <div v-if="faceMatches.length > 0" class="space-y-2">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            :disabled="mergingFaceMatches || selectedFaceMatchCount === 0"
+            data-testid="face-search-merge-submit"
+            @click="openFaceMergeDialog"
+          >
+            {{ mergingFaceMatches ? 'Mesclando…' : `Mesclar selecionadas (${selectedFaceMatchCount})` }}
           </Button>
-        </li>
-      </ul>
+        </div>
+        <ul class="space-y-2" data-testid="face-search-results">
+          <li
+            v-for="match in faceMatches"
+            :key="match.personId"
+            class="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
+          >
+            <div
+              class="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
+              @click="toggleFaceMatchFromRow(match.personId)"
+            >
+              <Checkbox
+                :model-value="selectedFaceMatchIds.includes(match.personId)"
+                :disabled="mergingFaceMatches"
+                data-testid="face-search-match-select"
+                :aria-label="`Selecionar ${faceMatchLabel(match)}`"
+                @click.stop
+                @update:model-value="toggleFaceMatchSelection(match.personId, $event)"
+              />
+              <img
+                v-if="mediaUrl(match.avatarCropPath)"
+                :src="mediaUrl(match.avatarCropPath)!"
+                alt=""
+                class="size-[100px] shrink-0 rounded-md object-cover bg-muted"
+              />
+              <div>
+                <p class="font-medium">{{ match.name ?? 'Sem nome' }}</p>
+                <p class="text-xs text-muted-foreground">distância {{ match.distance.toFixed(3) }}</p>
+              </div>
+            </div>
+            <Button as-child variant="outline" size="sm">
+              <RouterLink :to="{ name: 'admin-person-edit', params: { id: match.personId } }">
+                Abrir
+              </RouterLink>
+            </Button>
+          </li>
+        </ul>
+      </div>
     </div>
 
     <FaceGalleryScanPanel v-if="scope !== 'trashed'" />
+
+    <FacePersonMergeDialog
+      v-model:open="faceMergeOpen"
+      :busy="mergingFaceMatches"
+      :source="faceSearchSource"
+      :selected="selectedFaceMatches"
+      @confirm="mergeSelectedFaceMatches"
+    />
 
     <div
       v-if="scope === 'unnamed'"

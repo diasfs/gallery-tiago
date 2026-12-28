@@ -409,6 +409,7 @@ export interface FaceSearchMatch {
   distance: number
   name: string | null
   avatarCropPath: string | null
+  faceCount: number
 }
 
 export type FaceGalleryScanStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled'

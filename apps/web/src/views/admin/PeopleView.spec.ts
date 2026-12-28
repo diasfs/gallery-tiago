@@ -64,14 +64,22 @@ async function mountView(query: Record<string, string> = {}) {
   await router.isReady()
 
   const wrapper = mount(PeopleView, {
+    attachTo: document.body,
     global: { plugins: [router] },
   })
   await flushPromises()
   return { wrapper, router }
 }
 
+function clickByTestId(testId: string) {
+  const el = document.querySelector(`[data-testid="${testId}"]`)
+  if (!el) throw new Error(`missing ${testId}`)
+  ;(el as HTMLElement).click()
+}
+
 describe('PeopleView', () => {
   beforeEach(() => {
+    document.body.innerHTML = '<div id="admin-portal-root" class="admin-root"></div>'
     vi.clearAllMocks()
     mockedApi.listPeople.mockResolvedValue({
       data: [
@@ -283,6 +291,7 @@ describe('PeopleView', () => {
         name: 'Ada',
         distance: 0.11,
         avatarCropPath: null,
+        faceCount: 3,
       },
     ])
 
@@ -313,6 +322,7 @@ describe('PeopleView', () => {
         name: 'Nearby',
         distance: 0.2,
         avatarCropPath: null,
+        faceCount: 1,
       },
     ])
     const { wrapper } = await mountView()
@@ -322,6 +332,157 @@ describe('PeopleView', () => {
 
     expect(mockedApi.searchPeopleByPerson).toHaveBeenCalledWith('person-1')
     expect(wrapper.find('[data-testid="face-search-results"]').text()).toContain('Nearby')
+  })
+
+  it('marks similar people and merges them into the source person', async () => {
+    mockedApi.searchPeopleByPerson.mockResolvedValue([
+      {
+        personId: 'person-9',
+        isNamed: false,
+        name: null,
+        distance: 0.2,
+        avatarCropPath: null,
+        faceCount: 2,
+      },
+    ])
+    mockedApi.mergePerson.mockResolvedValue(makePerson())
+    const { wrapper } = await mountView()
+
+    await wrapper.findAll('[data-testid="person-similar"]')[0]!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="face-search-merge-submit"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="face-search-match-select"]').trigger('click')
+    await wrapper.get('[data-testid="face-search-merge-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(document.querySelector('[data-testid="face-search-merge-dialog"]')).toBeTruthy()
+    expect(mockedApi.mergePerson).not.toHaveBeenCalled()
+    clickByTestId('face-search-merge-confirm')
+    await flushPromises()
+
+    expect(mockedApi.mergePerson).toHaveBeenCalledWith('person-9', 'person-1')
+  })
+
+  it('lets the user pick the merge target before merging similar people', async () => {
+    mockedApi.searchPeopleByPerson.mockResolvedValue([
+      {
+        personId: 'person-9',
+        isNamed: false,
+        name: null,
+        distance: 0.2,
+        avatarCropPath: null,
+        faceCount: 2,
+      },
+    ])
+    mockedApi.mergePerson.mockResolvedValue(makePerson({ id: 'person-9', name: null, isNamed: false }))
+    const { wrapper } = await mountView()
+
+    await wrapper.findAll('[data-testid="person-similar"]')[0]!.trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="face-search-match-select"]').trigger('click')
+    await wrapper.get('[data-testid="face-search-merge-submit"]').trigger('click')
+    await flushPromises()
+
+    clickByTestId('face-search-merge-keep-person-9')
+    clickByTestId('face-search-merge-confirm')
+    await flushPromises()
+
+    expect(mockedApi.mergePerson).toHaveBeenCalledWith('person-1', 'person-9')
+  })
+
+  it('lets the user search a person in the merge modal', async () => {
+    mockedApi.searchPeopleByPerson.mockResolvedValue([
+      {
+        personId: 'person-9',
+        isNamed: false,
+        name: null,
+        distance: 0.2,
+        avatarCropPath: null,
+        faceCount: 2,
+      },
+    ])
+    mockedApi.mergePerson.mockResolvedValue(makePerson({ id: 'person-2', name: 'Grace Hopper' }))
+    const { wrapper } = await mountView()
+
+    await wrapper.findAll('[data-testid="person-similar"]')[0]!.trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="face-search-match-select"]').trigger('click')
+    await wrapper.get('[data-testid="face-search-merge-submit"]').trigger('click')
+    await flushPromises()
+
+    mockedApi.listPeople.mockResolvedValue({
+      data: [makePerson({ id: 'person-2', name: 'Grace Hopper' })],
+      meta: { page: 1, perPage: 20, total: 1, counts: { all: 1, named: 1, unnamed: 0, trashed: 0 } },
+    })
+    const search = document.querySelector('[data-testid="face-search-merge-search"]') as HTMLInputElement
+    search.value = 'Grace'
+    search.dispatchEvent(new Event('input', { bubbles: true }))
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-testid="face-search-merge-suggestion"]')).toBeTruthy()
+    })
+    clickByTestId('face-search-merge-suggestion')
+    clickByTestId('face-search-merge-confirm')
+    await flushPromises()
+
+    expect(mockedApi.mergePerson).toHaveBeenCalledWith('person-1', 'person-2')
+    expect(mockedApi.mergePerson).toHaveBeenCalledWith('person-9', 'person-2')
+  })
+
+  it('lets the user select a person before merging file-search matches', async () => {
+    mockedApi.searchPeopleByFace.mockResolvedValue([
+      {
+        personId: 'person-9',
+        isNamed: true,
+        name: 'Nearby',
+        distance: 0.18,
+        avatarCropPath: null,
+        faceCount: 4,
+      },
+      {
+        personId: 'person-8',
+        isNamed: false,
+        name: null,
+        distance: 0.22,
+        avatarCropPath: null,
+        faceCount: 1,
+      },
+    ])
+    mockedApi.mergePerson.mockResolvedValue(makePerson({ id: 'person-9', name: 'Nearby' }))
+    const { wrapper } = await mountView()
+
+    const input = wrapper.get('[data-testid="face-search-input"]')
+    const file = new File(['face'], 'face.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(input.element as HTMLInputElement, 'files', {
+      value: [file],
+      configurable: true,
+    })
+    await input.trigger('change')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="face-search-match-select"]').exists()).toBe(true)
+    const merge = wrapper.get('[data-testid="face-search-merge-submit"]')
+    expect((merge.element as HTMLButtonElement).disabled).toBe(true)
+
+    const boxes = wrapper.findAll('[data-testid="face-search-match-select"]')
+    await boxes[0]!.trigger('click')
+    await boxes[1]!.trigger('click')
+    expect((merge.element as HTMLButtonElement).disabled).toBe(false)
+    await merge.trigger('click')
+    await flushPromises()
+
+    const confirm = document.querySelector('[data-testid="face-search-merge-confirm"]') as HTMLButtonElement
+    expect(confirm.disabled).toBe(true)
+    clickByTestId('face-search-merge-keep-person-9')
+    await flushPromises()
+    expect((document.querySelector('[data-testid="face-search-merge-confirm"]') as HTMLButtonElement).disabled).toBe(
+      false,
+    )
+    clickByTestId('face-search-merge-confirm')
+    await flushPromises()
+
+    expect(mockedApi.mergePerson).toHaveBeenCalledWith('person-8', 'person-9')
   })
 
   it('allows returning from an empty later page', async () => {
