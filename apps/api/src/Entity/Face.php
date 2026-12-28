@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\AlbumVisibility;
 use App\Repository\FaceRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\IdGenerator\UuidGenerator;
@@ -158,6 +159,23 @@ class Face
         $this->cropPath = $cropPath;
 
         return $this;
+    }
+
+    /**
+     * True when a padded crop around this face may be served publicly: the
+     * photo must sit in a public/unlisted album and have an AVIF master the
+     * bbox refers to.
+     */
+    public function isShareable(): bool
+    {
+        $photo = $this->photo;
+
+        return !$this->isDeleted()
+            && null !== $photo
+            && null !== $photo->getAvifPath()
+            && null !== $this->x && null !== $this->y
+            && ($this->width ?? 0) > 0 && ($this->height ?? 0) > 0
+            && AlbumVisibility::Private !== $photo->getAlbum()->getVisibility();
     }
 
     public function getConfidence(): ?float

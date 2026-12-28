@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Face;
 use App\Entity\Person;
 use App\Entity\Photo;
+use App\Enum\AlbumVisibility;
 use App\Service\VectorLiteral;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -18,6 +19,32 @@ class FaceRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Face::class);
+    }
+
+    /**
+     * Face for the person's link preview: the chosen avatar face when it can
+     * be cropped publicly, else the largest face on a non-private photo.
+     */
+    public function findShareableForPerson(Person $person): ?Face
+    {
+        if (true === $person->getAvatarFace()?->isShareable()) {
+            return $person->getAvatarFace();
+        }
+
+        return $this->createQueryBuilder('f')
+            ->join('f.photo', 'p')
+            ->join('p.album', 'a')
+            ->andWhere('f.person = :person')
+            ->andWhere('f.deletedAt IS NULL')
+            ->andWhere('f.x IS NOT NULL AND f.y IS NOT NULL AND f.width > 0 AND f.height > 0')
+            ->andWhere('p.avifPath IS NOT NULL')
+            ->andWhere('a.visibility IN (:visibilities)')
+            ->setParameter('person', $person->getId(), 'uuid')
+            ->setParameter('visibilities', [AlbumVisibility::Public, AlbumVisibility::Unlisted])
+            ->orderBy('f.width', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     public function findOneByPhotoAndPerson(Photo $photo, Person $person): ?Face

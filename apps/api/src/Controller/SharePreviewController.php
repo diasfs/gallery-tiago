@@ -6,6 +6,7 @@ use App\Entity\Album;
 use App\Entity\Location;
 use App\Entity\Photo;
 use App\Repository\AlbumRepository;
+use App\Repository\FaceRepository;
 use App\Repository\LocationRepository;
 use App\Repository\PersonRepository;
 use App\Repository\PhotoRepository;
@@ -30,6 +31,7 @@ final class SharePreviewController
         private readonly PhotoRepository $photos,
         private readonly AlbumRepository $albums,
         private readonly PersonRepository $people,
+        private readonly FaceRepository $faces,
         private readonly TagRepository $tags,
         private readonly LocationRepository $locations,
         private readonly PublicSiteUrlBuilder $siteUrls,
@@ -106,7 +108,20 @@ final class SharePreviewController
             throw new NotFoundHttpException('Person not found.');
         }
 
-        $image = $this->previewImageMeta($cover, $request);
+        $avatar = $person->getAvatarPath();
+        $image = match (true) {
+            null !== $avatar && $this->isShareFriendlyImage($avatar) => [
+                'imageUrl' => $this->siteUrls->media($avatar, $request),
+                'imageType' => $this->mimeTypeForPath($avatar),
+            ],
+            null !== $this->faces->findShareableForPerson($person) => [
+                'imageUrl' => $this->siteUrls->page('api/people/'.$id.'/share.jpg', $request),
+                'imageType' => 'image/jpeg',
+                'imageWidth' => 600,
+                'imageHeight' => 600,
+            ],
+            default => $this->previewImageMeta($cover, $request),
+        };
 
         return $this->respond(
             $request,

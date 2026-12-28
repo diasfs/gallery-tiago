@@ -407,6 +407,85 @@ final class SharePreviewTest extends WebTestCase
         $this->assertStringNotContainsString('.avif', $html);
     }
 
+    public function testPersonSharePreviewUsesPaddedFaceCrop(): void
+    {
+        $person = $this->personWithFace(AlbumVisibility::Public);
+
+        $this->client->request(
+            'GET',
+            '/people/'.$person->getId()->toRfc4122(),
+            server: ['HTTP_USER_AGENT' => 'WhatsApp/2.23'],
+        );
+
+        $this->assertResponseIsSuccessful();
+        $html = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('/api/people/'.$person->getId()->toRfc4122().'/share.jpg', $html);
+        $this->assertStringNotContainsString('/originals/aa/group.jpg', $html);
+    }
+
+    public function testPersonShareJpegIsSquareFaceCrop(): void
+    {
+        $person = $this->personWithFace(AlbumVisibility::Public, withMaster: true);
+
+        $this->client->request('GET', '/api/people/'.$person->getId()->toRfc4122().'/share.jpg');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame('image/jpeg', $this->client->getResponse()->headers->get('Content-Type'));
+        $size = getimagesizefromstring($this->client->getInternalResponse()->getContent());
+        $this->assertSame([600, 600], \array_slice((array) $size, 0, 2));
+    }
+
+    public function testPersonShareJpegHidesFaceInPrivateAlbum(): void
+    {
+        $person = $this->personWithFace(AlbumVisibility::Private, withMaster: true);
+
+        $this->client->request('GET', '/api/people/'.$person->getId()->toRfc4122().'/share.jpg');
+
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    private function personWithFace(AlbumVisibility $visibility, bool $withMaster = false): Person
+    {
+        $album = new Album('Group', 'person-face-'.$visibility->value);
+        $album->setVisibility($visibility);
+        $this->em->persist($album);
+        $photo = new Photo($album, 'originals/aa/group.jpg');
+        $photo->setFilename('group.jpg');
+        $this->em->persist($photo);
+        $this->em->flush();
+
+        $storage = static::getContainer()->get(\App\Service\MediaStorage::class);
+        $avifRelative = $storage->avifMasterPath((string) $photo->getId());
+        $photo->setAvifPath($avifRelative);
+        if ($withMaster) {
+            $storage->ensureDirectoryFor($avifRelative);
+            $process = new \Symfony\Component\Process\Process([
+                'vips', 'copy', \dirname(__DIR__).'/fixtures/sample.jpg', $storage->absolutePath($avifRelative).'[Q=80]',
+            ]);
+            $process->run();
+            if (!$process->isSuccessful()) {
+                self::markTestSkipped('vips is required for face share crops.');
+            }
+        }
+
+        $person = new Person();
+        $person->setName('Bia Lima');
+        $person->setIsNamed(true);
+        $this->em->persist($person);
+
+        $face = new \App\Entity\Face($photo);
+        $face->setPerson($person);
+        $face->setX(20.0);
+        $face->setY(10.0);
+        $face->setWidth(16.0);
+        $face->setHeight(20.0);
+        $this->em->persist($face);
+        $person->setAvatarFace($face);
+        $this->em->flush();
+
+        return $person;
+    }
+
     public function testPersonSharePreviewHidesPersonWithoutVisiblePhotos(): void
     {
         $person = new Person();

@@ -5,11 +5,16 @@ namespace App\Controller\Api\Public;
 use App\Entity\Photo;
 use App\Entity\Tag;
 use App\Http\Pagination;
+use App\Repository\FaceRepository;
 use App\Repository\PersonRepository;
 use App\Repository\PhotoRepository;
+use App\Service\PhotoJpegExporter;
 use App\Service\PhotoPublicNormalizer;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -25,6 +30,8 @@ class PersonController
         private readonly PersonRepository $people,
         private readonly PhotoRepository $photos,
         private readonly PhotoPublicNormalizer $photoNormalizer,
+        private readonly PhotoJpegExporter $jpegExporter,
+        private readonly FaceRepository $faces,
     ) {
     }
 
@@ -60,6 +67,23 @@ class PersonController
             'name' => $person->getName(),
             'avatarCropPath' => $person->getEffectiveAvatarPath(),
         ]]);
+    }
+
+    /** Padded face crop for og:image (WhatsApp, Facebook). */
+    #[Route('/{id}/share.jpg', name: 'public_people_share_jpeg', methods: ['GET'])]
+    public function shareJpeg(string $id): Response
+    {
+        $face = $this->faces->findShareableForPerson($this->findPersonOrFail($id));
+        if (null === $face) {
+            throw new NotFoundHttpException('Person has no shareable face.');
+        }
+
+        $response = new BinaryFileResponse($this->jpegExporter->exportFaceCrop($face));
+        $response->headers->set('Content-Type', 'image/jpeg');
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, $id.'.jpg');
+        $response->deleteFileAfterSend(true);
+
+        return $response;
     }
 
     #[Route('/{id}/photos', name: 'public_people_photos', methods: ['GET'])]
