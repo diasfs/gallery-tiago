@@ -597,7 +597,7 @@ onUnmounted(() => {
           <li
             v-for="match in faceMatches"
             :key="match.personId"
-            class="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
+            class="flex flex-col gap-3 rounded-lg border border-border px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
           >
             <div
               class="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
@@ -622,11 +622,25 @@ onUnmounted(() => {
                 <p class="text-xs text-muted-foreground">distância {{ match.distance.toFixed(3) }}</p>
               </div>
             </div>
-            <Button as-child variant="outline" size="sm">
-              <RouterLink :to="{ name: 'admin-person-edit', params: { id: match.personId } }">
-                Abrir
-              </RouterLink>
-            </Button>
+            <div class="flex shrink-0 flex-wrap justify-end gap-2">
+              <Button as-child variant="outline" size="sm">
+                <RouterLink :to="{ name: 'admin-person-edit', params: { id: match.personId } }">
+                  Abrir
+                </RouterLink>
+              </Button>
+              <Button as-child variant="outline" size="sm">
+                <RouterLink
+                  :to="{ name: 'person', params: { id: match.personId } }"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="face-search-match-public-link"
+                  title="Ver fotos no site público"
+                >
+                  <ExternalLink class="size-3.5" />
+                  Ver no site
+                </RouterLink>
+              </Button>
+            </div>
           </li>
         </ul>
       </div>

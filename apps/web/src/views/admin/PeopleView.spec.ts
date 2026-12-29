@@ -334,6 +334,28 @@ describe('PeopleView', () => {
     expect(wrapper.find('[data-testid="face-search-results"]').text()).toContain('Nearby')
   })
 
+  it('links each similar match to the public person page', async () => {
+    mockedApi.searchPeopleByPerson.mockResolvedValue([
+      {
+        personId: 'person-9',
+        isNamed: true,
+        name: 'Nearby',
+        distance: 0.2,
+        avatarCropPath: null,
+        faceCount: 1,
+      },
+    ])
+    const { wrapper } = await mountView()
+
+    await wrapper.findAll('[data-testid="person-similar"]')[0]!.trigger('click')
+    await flushPromises()
+
+    const link = wrapper.get('[data-testid="face-search-match-public-link"]')
+    expect(link.attributes('href')).toBe('/people/person-9')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.text()).toContain('Ver no site')
+  })
+
   it('marks similar people and merges them into the source person', async () => {
     mockedApi.searchPeopleByPerson.mockResolvedValue([
       {
