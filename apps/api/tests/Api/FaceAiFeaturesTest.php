@@ -241,6 +241,14 @@ final class FaceAiFeaturesTest extends WebTestCase
         $data = json_decode((string) $this->client->getResponse()->getContent(), true)['data'];
         $this->assertSame((string) $close->getId(), $data[0]['personId']);
         $this->assertSame('Ana', $data[0]['name']);
+
+        $this->client->request('POST', '/api/admin/people/search-by-face?limit=1', [], [
+            'file' => $this->fixtureUpload(),
+        ]);
+        $this->assertResponseIsSuccessful();
+        $limited = json_decode((string) $this->client->getResponse()->getContent(), true)['data'];
+        $this->assertCount(1, $limited);
+        $this->assertSame((string) $close->getId(), $limited[0]['personId']);
     }
 
     public function testSimilarPeopleByPersonReturnsNearestAndOmitsSelf(): void
@@ -278,6 +286,12 @@ final class FaceAiFeaturesTest extends WebTestCase
         $this->assertSame((string) $close->getId(), $data[0]['personId']);
         $this->assertSame('Ana', $data[0]['name']);
         $this->assertSame(1, $data[0]['faceCount']);
+
+        $this->client->request('GET', '/api/admin/people/'.$query->getId().'/similar?limit=1');
+        $this->assertResponseIsSuccessful();
+        $limited = json_decode((string) $this->client->getResponse()->getContent(), true)['data'];
+        $this->assertCount(1, $limited);
+        $this->assertSame((string) $close->getId(), $limited[0]['personId']);
     }
 
     public function testSimilarPeopleByPersonRequiresEmbedding(): void

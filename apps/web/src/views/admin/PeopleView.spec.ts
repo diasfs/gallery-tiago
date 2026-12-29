@@ -310,7 +310,7 @@ describe('PeopleView', () => {
       vi.useRealTimers()
     }
 
-    expect(mockedApi.searchPeopleByPerson).toHaveBeenCalledWith('person-2')
+    expect(mockedApi.searchPeopleByPerson).toHaveBeenCalledWith('person-2', 20)
     expect(wrapper.find('[data-testid="face-search-results"]').text()).toContain('Ada')
   })
 
@@ -330,8 +330,42 @@ describe('PeopleView', () => {
     await wrapper.findAll('[data-testid="person-similar"]')[0]!.trigger('click')
     await flushPromises()
 
-    expect(mockedApi.searchPeopleByPerson).toHaveBeenCalledWith('person-1')
+    expect(mockedApi.searchPeopleByPerson).toHaveBeenCalledWith('person-1', 20)
     expect(wrapper.find('[data-testid="face-search-results"]').text()).toContain('Nearby')
+  })
+
+  it('loads more similar people', async () => {
+    const page = Array.from({ length: 20 }, (_, index) => ({
+      personId: `person-${index + 10}`,
+      isNamed: false,
+      name: null,
+      distance: 0.2 + index / 100,
+      avatarCropPath: null,
+      faceCount: 1,
+    }))
+    mockedApi.searchPeopleByPerson.mockResolvedValueOnce(page).mockResolvedValueOnce([
+      ...page,
+      {
+        personId: 'person-40',
+        isNamed: true,
+        name: 'Extra',
+        distance: 0.5,
+        avatarCropPath: null,
+        faceCount: 2,
+      },
+    ])
+    const { wrapper } = await mountView()
+
+    await wrapper.findAll('[data-testid="person-similar"]')[0]!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="face-search-load-more"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="face-search-load-more"]').trigger('click')
+    await flushPromises()
+
+    expect(mockedApi.searchPeopleByPerson).toHaveBeenLastCalledWith('person-1', 40)
+    expect(wrapper.find('[data-testid="face-search-results"]').text()).toContain('Extra')
+    expect(wrapper.find('[data-testid="face-search-load-more"]').exists()).toBe(false)
   })
 
   it('links each similar match to the public person page', async () => {

@@ -45,6 +45,8 @@ const mergeSuggestionsMeta = ref<{
   truncated: boolean
   durationMs: number
 } | null>(null)
+const FACE_SEARCH_PAGE_SIZE = 20
+const FACE_SEARCH_MAX = 100
 const faceMatches = ref<FaceSearchMatch[]>([])
 const faceSearchLoading = ref(false)
 const faceSearchError = ref<string | null>(null)
@@ -55,9 +57,16 @@ const selectedFaceMatchIds = ref<string[]>([])
 const faceMergeOpen = ref(false)
 const mergingFaceMatches = ref(false)
 const facePersonForm = reactive({ personId: '' })
+const faceSearchLimit = ref(FACE_SEARCH_PAGE_SIZE)
+const faceSearchPersonId = ref<string | null>(null)
+const faceSearchFile = ref<File | null>(null)
 const selectedFaceMatchCount = computed(() => selectedFaceMatchIds.value.length)
 const selectedFaceMatches = computed(() =>
   faceMatches.value.filter((match) => selectedFaceMatchIds.value.includes(match.personId)),
+)
+const canLoadMoreFaceMatches = computed(
+  () =>
+    faceMatches.value.length >= faceSearchLimit.value && faceSearchLimit.value < FACE_SEARCH_MAX,
 )
 const {
   query: facePersonQuery,
@@ -279,8 +288,11 @@ async function onFaceSearch(event: Event) {
   faceMatches.value = []
   faceSearchSource.value = null
   selectedFaceMatchIds.value = []
+  faceSearchLimit.value = FACE_SEARCH_PAGE_SIZE
+  faceSearchPersonId.value = null
+  faceSearchFile.value = file
   try {
-    faceMatches.value = await adminApi.searchPeopleByFace(file)
+    faceMatches.value = await adminApi.searchPeopleByFace(file, faceSearchLimit.value)
   } catch (err) {
     faceSearchError.value =
       err instanceof ApiError ? err.message : 'Não foi possível buscar por rosto.'
@@ -360,10 +372,35 @@ async function runFaceSearchByPerson(personId: string) {
   faceSearchError.value = null
   faceMatches.value = []
   selectedFaceMatchIds.value = []
+  faceSearchLimit.value = FACE_SEARCH_PAGE_SIZE
+  faceSearchPersonId.value = personId
+  faceSearchFile.value = null
   faceSearchSource.value = resolveFaceSearchSource(personId)
   try {
-    faceMatches.value = await adminApi.searchPeopleByPerson(personId)
+    faceMatches.value = await adminApi.searchPeopleByPerson(personId, faceSearchLimit.value)
     faceSearchPanel.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  } catch (err) {
+    faceSearchError.value =
+      err instanceof ApiError ? err.message : 'Não foi possível buscar por rosto.'
+  } finally {
+    faceSearchLoading.value = false
+  }
+}
+
+async function loadMoreFaceMatches() {
+  if (!canLoadMoreFaceMatches.value || faceSearchLoading.value) return
+  const nextLimit = Math.min(FACE_SEARCH_MAX, faceSearchLimit.value + FACE_SEARCH_PAGE_SIZE)
+  faceSearchLoading.value = true
+  faceSearchError.value = null
+  try {
+    if (faceSearchPersonId.value) {
+      faceMatches.value = await adminApi.searchPeopleByPerson(faceSearchPersonId.value, nextLimit)
+    } else if (faceSearchFile.value) {
+      faceMatches.value = await adminApi.searchPeopleByFace(faceSearchFile.value, nextLimit)
+    } else {
+      return
+    }
+    faceSearchLimit.value = nextLimit
   } catch (err) {
     faceSearchError.value =
       err instanceof ApiError ? err.message : 'Não foi possível buscar por rosto.'
@@ -643,6 +680,18 @@ onUnmounted(() => {
             </div>
           </li>
         </ul>
+        <div v-if="canLoadMoreFaceMatches" class="flex justify-center">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            :disabled="faceSearchLoading || mergingFaceMatches"
+            data-testid="face-search-load-more"
+            @click="loadMoreFaceMatches"
+          >
+            {{ faceSearchLoading ? 'Carregando…' : 'Carregar mais' }}
+          </Button>
+        </div>
       </div>
     </div>
 

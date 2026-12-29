@@ -505,17 +505,20 @@ export const adminApi = {
     adminRequest<PersonMergeCandidate[]>(
       `/api/admin/people/${encodeURIComponent(id)}/merge-suggestions`,
     ),
-  searchPeopleByFace: (file: File) => {
+  searchPeopleByFace: (file: File, limit = 20) => {
     const form = new FormData()
     form.append('file', file)
+    form.append('limit', String(limit))
     return adminRequest<FaceSearchMatch[]>('/api/admin/people/search-by-face', {
       method: 'POST',
       body: form,
       isForm: true,
     })
   },
-  searchPeopleByPerson: (id: string) =>
-    adminRequest<FaceSearchMatch[]>(`/api/admin/people/${encodeURIComponent(id)}/similar`),
+  searchPeopleByPerson: (id: string, limit = 20) =>
+    adminRequest<FaceSearchMatch[]>(
+      `/api/admin/people/${encodeURIComponent(id)}/similar?limit=${encodeURIComponent(String(limit))}`,
+    ),
   createFaceScan: (file: File) => {
     const form = new FormData()
     form.append('file', file)

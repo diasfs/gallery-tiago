@@ -87,7 +87,7 @@ class PersonController
         }
 
         return new JsonResponse([
-            'data' => $this->similarity->searchPeopleByEmbedding($embedding),
+            'data' => $this->similarity->searchPeopleByEmbedding($embedding, $this->similarLimit($request)),
         ]);
     }
 
@@ -372,17 +372,24 @@ class PersonController
     }
 
     #[Route('/api/admin/people/{id}/similar', name: 'admin_people_similar', methods: ['GET'])]
-    public function similar(string $id): JsonResponse
+    public function similar(string $id, Request $request): JsonResponse
     {
         $person = $this->findPersonOrFail($id);
 
         try {
-            $data = $this->similarity->searchPeopleByPerson($person->getId());
+            $data = $this->similarity->searchPeopleByPerson($person->getId(), $this->similarLimit($request));
         } catch (\InvalidArgumentException $e) {
             throw new BadRequestHttpException($e->getMessage());
         }
 
         return new JsonResponse(['data' => $data]);
+    }
+
+    private function similarLimit(Request $request): int
+    {
+        $raw = $request->query->get('limit', $request->request->get('limit', 20));
+
+        return max(1, min(100, (int) $raw));
     }
 
     #[Route('/api/admin/people/{id}/merge', name: 'admin_people_merge', methods: ['POST'])]
